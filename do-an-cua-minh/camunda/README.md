@@ -1,6 +1,6 @@
-# Camunda simulation package
+# Camunda Platform 7 simulation package
 
-Mục tiêu: dùng Camunda làm mô phỏng BPMS chính cho đồ án EC201, thay cho hướng demo Trello trước đó.
+Mục tiêu: dùng Camunda Platform 7 làm mô phỏng BPMS chính cho đồ án EC201, thay cho hướng demo Trello trước đó.
 
 ## Artifact
 
@@ -8,14 +8,14 @@ Mục tiêu: dùng Camunda làm mô phỏng BPMS chính cho đồ án EC201, tha
 |---|---|
 | `long-chau-otc-o2o-process.bpmn` | BPMN executable process cho luồng bán thuốc OTC đa kênh, giao hàng O2O và xử lý ngoại lệ |
 | `phan-loai-don-hang.dmn` | DMN decision table phân loại đơn: OTC thuần, cần kiểm tra toa/dược sĩ, hoặc ngoại lệ tồn kho |
-| `demo-data.json` | Bộ dữ liệu mẫu để chạy walkthrough trong Camunda Tasklist/Operate hoặc trình bày thủ công |
+| `demo-data.json` | Bộ dữ liệu mẫu để nhập tay khi chạy walkthrough trong Camunda Tasklist/Cockpit hoặc trình bày thủ công |
 
 ## Cách mô phỏng đề xuất
 
-1. Mở `long-chau-otc-o2o-process.bpmn` bằng Camunda Modeler.
-2. Mở `phan-loai-don-hang.dmn` bằng Camunda Modeler để chụp decision table.
+1. Mở `long-chau-otc-o2o-process.bpmn` bằng Camunda Modeler tương thích Camunda Platform 7.
+2. Mở `phan-loai-don-hang.dmn` bằng Camunda Modeler tương thích Camunda Platform 7 để chụp decision table.
 3. Deploy cả BPMN và DMN lên cùng một Camunda Platform 7 project/runtime.
-4. Start process `LongChau_OTC_O2O_Order_Process` với từng case trong `demo-data.json`.
+4. Start process `LongChau_OTC_O2O_Order_Process` và nhập biến theo từng case trong `demo-data.json`.
 5. Hoàn tất các user task theo `manualTaskInputs`.
 6. Chụp lại:
    - BPMN tổng thể.
@@ -52,9 +52,9 @@ Mục tiêu: dùng Camunda làm mô phỏng BPMS chính cho đồ án EC201, tha
 
 - Business rule task gọi DMN `Decision_Classify_OTC_Order`.
 - Service task mô phỏng tạo vận đơn, tạo mã nhận hàng và gửi thông điệp sau bán.
-- Gateway tự động rẽ nhánh theo biến quy trình: `classification.nextTask`, `stockStatus`, `paymentMethod`, `paymentStatus`, `fulfillmentType`, `deliveryResult`, `pickupResult`.
+- Gateway tự động rẽ nhánh theo biến quy trình: `classification.get("nextTask")`, `stockStatus`, `paymentMethod`, `paymentStatus`, `fulfillmentType`, `deliveryResult`, `pickupResult`.
 - Generated task forms trong BPMN giúp nhập dữ liệu mô phỏng ngay trong Camunda.
 
 ## Ghi chú phạm vi
 
-Đây là mô hình mô phỏng học thuật, không phải quy trình nội bộ chính thức của FPT Long Châu. Các biến như `stockStatus`, `deliveryResult`, `paymentStatus` được nhập thủ công hoặc mô phỏng service task để chứng minh logic BPMN/DMN/WFMS.
+Đây là mô hình mô phỏng học thuật, không phải quy trình nội bộ chính thức của FPT Long Châu. Các biến như `stockStatus`, `deliveryResult`, `paymentStatus` được nhập thủ công hoặc mô phỏng service task để chứng minh logic BPMN/DMN/WFMS. File `demo-data.json` không phải file import tự chạy của engine; đây là runbook dữ liệu để nhập start variables và complete user task.

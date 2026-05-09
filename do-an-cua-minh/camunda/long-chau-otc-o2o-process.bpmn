@@ -225,7 +225,7 @@
     <sequenceFlow id="Flow_Start_To_Capture" sourceRef="Start_OrderReceived" targetRef="Task_CaptureOrder" />
     <sequenceFlow id="Flow_Capture_To_Classify" sourceRef="Task_CaptureOrder" targetRef="Task_ClassifyOrder" />
     <sequenceFlow id="Flow_Classify_To_Gateway" sourceRef="Task_ClassifyOrder" targetRef="Gateway_NextAfterClassification" />
-    <sequenceFlow id="Flow_Classify_To_RequestSupplement" sourceRef="Gateway_NextAfterClassification" targetRef="Task_RequestSupplement">
+    <sequenceFlow id="Flow_Classify_To_ExceptionTicket" sourceRef="Gateway_NextAfterClassification" targetRef="Task_OpenAfterSalesTicket">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[${classification.get("nextTask") == "EXCEPTION"}]]></conditionExpression>
     </sequenceFlow>
     <sequenceFlow id="Flow_Classify_To_ReviewPrescription" sourceRef="Gateway_NextAfterClassification" targetRef="Task_ReviewPrescription">

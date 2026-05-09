@@ -2,15 +2,17 @@
 
 Đề tài: **Phân tích và thiết kế quy trình nghiệp vụ bán thuốc OTC đa kênh, giao hàng O2O và xử lý dịch vụ sau bán tại FPT Long Châu**
 
-## Chương 8: Triển Khai Mô Phỏng BPMS Bằng Camunda
+## Chương 8: Triển Khai Mô Phỏng BPMS Bằng Camunda Platform 7
 
 ### 8.1. Lý do chọn Camunda làm công cụ mô phỏng chính
 
-Trong yêu cầu đồ án, nhóm cần triển khai quy trình trên một Workflow Management System hoặc Business Process Management System. Sau khi phân tích đặc thù đề tài, nhóm chọn **Camunda** làm công cụ mô phỏng chính vì Camunda hỗ trợ trực tiếp BPMN và DMN. Điều này phù hợp với nội dung đã xây dựng ở Chương 7: quy trình có nhiều lane, gateway, data object, nhánh ngoại lệ và rule phân loại đơn hàng.
+Trong yêu cầu đồ án, nhóm cần triển khai quy trình trên một Workflow Management System hoặc Business Process Management System. Sau khi phân tích đặc thù đề tài, nhóm chọn **Camunda Platform 7** làm công cụ mô phỏng chính vì phiên bản này hỗ trợ trực tiếp BPMN, DMN, generated task forms và cách cấu hình business rule task phù hợp với artifact của nhóm. Điều này phù hợp với nội dung đã xây dựng ở Chương 7: quy trình có nhiều lane, gateway, data object, nhánh ngoại lệ và rule phân loại đơn hàng.
 
 So với một board workflow đơn giản, Camunda cho phép thể hiện rõ hơn sự khác biệt giữa **workflow trạng thái** và **business process có rule tự động**. Trong mô hình của nhóm, BPMN thể hiện dòng công việc end-to-end từ tiếp nhận đơn đến giao hàng/sau bán; DMN thể hiện bảng quyết định phân loại đơn OTC/Rx, đơn cần dược sĩ hoặc đơn ngoại lệ tồn kho. Việc tách BPMN và DMN giúp quy trình dễ giải thích hơn khi thuyết trình: BPMN trả lời câu hỏi "việc gì diễn ra tiếp theo", còn DMN trả lời câu hỏi "vì sao hệ thống chọn nhánh đó".
 
-Camunda cũng phù hợp với mục tiêu tự động hóa một vài nghiệp vụ. Nhóm không cần xây dựng toàn bộ hệ thống Long Châu thật, nhưng có thể mô phỏng các điểm tự động hóa như phân loại đơn, rẽ nhánh theo tồn kho, kiểm tra trạng thái thanh toán, tạo vận đơn, gửi thông điệp sau bán và mở ticket CSKH khi có ngoại lệ.
+Camunda Platform 7 cũng phù hợp với mục tiêu tự động hóa một vài nghiệp vụ. Nhóm không cần xây dựng toàn bộ hệ thống Long Châu thật, nhưng có thể mô phỏng các điểm tự động hóa như phân loại đơn, rẽ nhánh theo tồn kho, kiểm tra trạng thái thanh toán, tạo vận đơn, gửi thông điệp sau bán và mở ticket CSKH khi có ngoại lệ.
+
+Lưu ý phạm vi công cụ: artifact của nhóm được thiết kế cho Camunda Platform 7, không phải Camunda 8 Web Modeler/SaaS. Vì vậy, khi trình bày hoặc demo, nhóm cần nói rõ môi trường sử dụng là Camunda Platform 7.
 
 ### 8.2. Phạm vi mô phỏng
 
@@ -26,7 +28,7 @@ Các file mô phỏng được đặt trong thư mục `do-an-cua-minh/camunda/`
 |---|---|
 | `long-chau-otc-o2o-process.bpmn` | BPMN process mô phỏng luồng bán thuốc OTC đa kênh |
 | `phan-loai-don-hang.dmn` | DMN decision table phân loại đơn hàng |
-| `demo-data.json` | Dữ liệu mẫu cho các kịch bản chạy thử |
+| `demo-data.json` | Dữ liệu mẫu để nhập tay khi chạy các kịch bản walkthrough |
 | `README.md` | Hướng dẫn mở, deploy và chụp hình minh họa |
 
 ### 8.3. BPMN process tổng thể
@@ -46,7 +48,7 @@ Các bước chính trong BPMN gồm:
 1. `Tiep nhan yeu cau mua thuoc`.
 2. `DMN phan loai OTC/Rx`.
 3. `Duoc si kiem tra toa` nếu đơn có toa hoặc nghi Rx.
-4. `Tu van duoc si` nếu khách cần tư vấn hoặc thông tin chưa rõ.
+4. `Tu van duoc si` nếu khách cần tư vấn, thông tin chưa rõ hoặc sau khi dược sĩ duyệt toa để xác nhận sản phẩm cuối cùng.
 5. `Kiem tra ton kho va chon diem xu ly`.
 6. `Xac nhan thanh toan`.
 7. `Soan hang va kiem tra thuoc`.
@@ -109,7 +111,7 @@ Mô hình Camunda thể hiện bốn nhóm tự động hóa chính.
 
 Thứ nhất, **tự động phân loại đơn bằng DMN**. Sau khi tiếp nhận yêu cầu, business rule task gọi decision table để xác định đơn cần đi nhánh nào. Đây là điểm tự động hóa quan trọng nhất vì nó thay thế thao tác phân loại thủ công ban đầu.
 
-Thứ hai, **tự động rẽ nhánh bằng gateway**. Các gateway sử dụng biến như `classification.nextTask`, `stockStatus`, `paymentMethod`, `paymentStatus`, `fulfillmentType`, `deliveryResult` và `pickupResult` để chuyển luồng. Nhờ vậy, một BPMN process có thể mô phỏng nhiều tình huống khác nhau.
+Thứ hai, **tự động rẽ nhánh bằng gateway**. Các gateway sử dụng biến như `classification.get("nextTask")`, `stockStatus`, `paymentMethod`, `paymentStatus`, `fulfillmentType`, `deliveryResult` và `pickupResult` để chuyển luồng. Nhờ vậy, một BPMN process có thể mô phỏng nhiều tình huống khác nhau.
 
 Thứ ba, **service task mô phỏng tích hợp hệ thống**. Các task như tạo vận đơn, tạo mã nhận hàng và gửi hướng dẫn sau bán được mô phỏng bằng service task. Trong hệ thống thực, đây có thể là API gọi đối tác giao hàng, OMS, CRM hoặc hệ thống thông báo.
 
@@ -129,7 +131,7 @@ Khi dựng slide và report cuối, nhóm nên chụp các hình sau:
 
 ### 8.8. Hạn chế của mô phỏng
 
-Mô phỏng Camunda trong đồ án không kết nối với hệ thống nội bộ của FPT Long Châu. Vì vậy, các biến như tồn kho, thanh toán, kết quả giao hàng và ticket CSKH được nhập thủ công hoặc mô phỏng bằng service task. Điều này phù hợp với phạm vi học thuật của môn học, nhưng không thể hiện đầy đủ độ phức tạp của hệ thống thật.
+Mô phỏng Camunda trong đồ án không kết nối với hệ thống nội bộ của FPT Long Châu. Vì vậy, các biến như tồn kho, thanh toán, kết quả giao hàng và ticket CSKH được nhập thủ công hoặc mô phỏng bằng service task. File `demo-data.json` chỉ là bộ dữ liệu walkthrough để nhập start variables và complete user task, không phải file import tự chạy của Camunda engine. Điều này phù hợp với phạm vi học thuật của môn học, nhưng không thể hiện đầy đủ độ phức tạp của hệ thống thật.
 
 Ngoài ra, một số rule nghiệp vụ như điều kiện bán thuốc kê đơn, chính sách đổi trả chi tiết, SLA giao hàng theo khu vực và quy định bảo quản thuốc chỉ được biểu diễn ở mức giả định. Khi triển khai thực tế, các rule này cần được xác minh bởi doanh nghiệp, bộ phận pháp chế và đội ngũ dược sĩ chuyên môn.
 
