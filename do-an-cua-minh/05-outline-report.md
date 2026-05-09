@@ -123,7 +123,7 @@ Phan tich, mo hinh hoa va de xuat tu dong hoa mot phan quy trinh ban thuoc OTC d
 ### 5.5. WFMS/BPMS va automation
 
 - Trello/Base.vn nhu WFMS de quan ly trang thai cong viec.
-- Camunda nhu BPMS de mo hinh hoa BPMN/DMN nang cao.
+- Camunda nhu BPMS chinh de mo hinh hoa BPMN/DMN va mo phong automation.
 
 ## Chuong 6: Business process landscape cua FPT Long Chau
 
@@ -167,11 +167,11 @@ Ly do:
 - Du tac nhan de chia lane BPMN.
 - Co nhieu gateway va ngoai le.
 - Co du nguon cong khai ve giao hang, thanh toan, doi tra.
-- Co the demo nhanh tren WFMS va mo rong bang Camunda.
+- Co the mo phong BPMS bang Camunda voi BPMN/DMN va cac case ngoai le.
 
 ## Chuong 7: Quy trinh nghiep vu chi tiet
 
-Se trinh bay 9 quy trinh chinh va 1 luong mo rong:
+Se trinh bay 9 quy trinh chinh:
 
 1. Tiep nhan nhu cau mua thuoc OTC da kenh.
 2. Kiem tra toa thuoc va phan loai don OTC/Rx.
@@ -182,22 +182,21 @@ Se trinh bay 9 quy trinh chinh va 1 luong mo rong:
 7. Ban giao giao hang hoac chuan bi nhan tai nha thuoc.
 8. Hoan tat giao hang/click-and-collect va xac nhan sau ban.
 9. Xu ly doi tra, khieu nai va tu van sau ban.
-10. Dat lich tiem chung va tiep nhan tiem tai diem dich vu, luong mo rong neu con thoi gian.
 
 ## Chuong 8: Trien khai WFMS/BPMS va tu dong hoa
 
-### 8.1. Demo chinh bang Trello
+### 8.1. Demo chinh bang Camunda
 
-- Board xu ly don thuoc O2O.
-- 9 cot trang thai.
-- Label phan loai don.
-- Rule automation co toa, can tu van, thieu ton kho, thanh toan xong, giao that bai.
+- BPMN executable process: LongChau_OTC_O2O_Order_Process.
+- DMN decision table: Decision_Classify_OTC_Order.
+- Generated task forms cho tiep nhan, duoc si, ton kho, thanh toan, giao hang va ticket sau ban.
+- Demo data: LC-001, LC-002, LC-003, LC-004, LC-005.
+- Anh minh chung: BPMN, DMN, form task, process instance thanh cong va process instance ngoai le.
 
-### 8.2. Demo nang cao bang Camunda
+### 8.2. Trello/Base neu can minh hoa phu
 
-- BPMN chinh: Order-to-Delivery for OTC O2O.
-- DMN: Phan loai don hang.
-- Neu khong kip chay Camunda, van dua BPMN/DMN vao report nhu de xuat BPMS.
+- Chi dung nhu minh hoa workflow board, khong thay the Camunda.
+- Neu thoi gian thuyet trinh ngan, dung Trello/Base de giai thich trang thai cho nguoi xem khong quen BPMS.
 
 ## Chuong 9: Ket luan
 
@@ -217,5 +216,4 @@ Se trinh bay 9 quy trinh chinh va 1 luong mo rong:
 
 - Tich hop Camunda voi API gia lap.
 - Them dashboard SLA.
-- Mo rong sang tiem chung va cold-chain vaccine.
-
+- Mo rong sang cac dich vu suc khoe khac neu co du du lieu va thoi gian.

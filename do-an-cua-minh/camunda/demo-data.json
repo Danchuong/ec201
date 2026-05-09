@@ -1,0 +1,159 @@
+{
+  "processDefinitionKey": "LongChau_OTC_O2O_Order_Process",
+  "decisionDefinitionKey": "Decision_Classify_OTC_Order",
+  "cases": [
+    {
+      "caseId": "LC-001",
+      "title": "OTC thuan, giao tan noi, thanh toan COD, giao thanh cong",
+      "startVariables": {
+        "orderCode": "LC-001",
+        "hasPrescription": false,
+        "isPrescriptionDrug": false,
+        "needsConsultation": false,
+        "stockStatus": "in_stock",
+        "fulfillmentType": "delivery"
+      },
+      "manualTaskInputs": {
+        "Task_CheckStock": {
+          "stockStatus": "in_stock",
+          "assignedStore": "Long Chau Quan 7"
+        },
+        "Task_ConfirmPayment": {
+          "paymentMethod": "cod",
+          "paymentStatus": "pending"
+        },
+        "Task_PickVerifyMedicine": {
+          "barcodeMatched": true,
+          "lotExpiryOk": true,
+          "pharmacistFinalCheck": true
+        },
+        "Task_DeliverOrder": {
+          "deliveryResult": "success",
+          "podCode": "POD-LC001"
+        }
+      },
+      "expectedEnd": "End_Completed"
+    },
+    {
+      "caseId": "LC-002",
+      "title": "Co toa, duoc si duyet, pickup tai nha thuoc",
+      "startVariables": {
+        "orderCode": "LC-002",
+        "hasPrescription": true,
+        "isPrescriptionDrug": true,
+        "needsConsultation": true,
+        "stockStatus": "in_stock",
+        "fulfillmentType": "pickup"
+      },
+      "manualTaskInputs": {
+        "Task_ReviewPrescription": {
+          "prescriptionApproved": true,
+          "prescriptionNote": "Toa ro, thong tin du de tiep tuc mo phong"
+        },
+        "Task_ConsultPharmacist": {
+          "consultResult": "confirmed",
+          "consultNote": "Khach xac nhan san pham va cach dung"
+        },
+        "Task_CheckStock": {
+          "stockStatus": "in_stock",
+          "assignedStore": "Long Chau Nguyen Trai"
+        },
+        "Task_ConfirmPayment": {
+          "paymentMethod": "prepaid",
+          "paymentStatus": "paid"
+        },
+        "Task_PickVerifyMedicine": {
+          "barcodeMatched": true,
+          "lotExpiryOk": true,
+          "pharmacistFinalCheck": true
+        },
+        "Task_CompletePickup": {
+          "pickupResult": "success",
+          "pickupOtp": "OTP-LC002"
+        }
+      },
+      "expectedEnd": "End_Completed"
+    },
+    {
+      "caseId": "LC-003",
+      "title": "Co toa nhung thong tin khong du, dung xu ly",
+      "startVariables": {
+        "orderCode": "LC-003",
+        "hasPrescription": true,
+        "isPrescriptionDrug": true,
+        "needsConsultation": true,
+        "stockStatus": "in_stock",
+        "fulfillmentType": "delivery"
+      },
+      "manualTaskInputs": {
+        "Task_ReviewPrescription": {
+          "prescriptionApproved": false,
+          "prescriptionNote": "Anh toa mo, thieu thong tin nguoi dung"
+        },
+        "Task_RequestSupplement": {
+          "supplementReason": "Yeu cau khach bo sung lai anh toa ro hon"
+        }
+      },
+      "expectedEnd": "End_Cancelled"
+    },
+    {
+      "caseId": "LC-004",
+      "title": "Vitamin OTC nhung nha thuoc gan nhat thieu ton, mo ticket dieu phoi",
+      "startVariables": {
+        "orderCode": "LC-004",
+        "hasPrescription": false,
+        "isPrescriptionDrug": false,
+        "needsConsultation": false,
+        "stockStatus": "in_stock",
+        "fulfillmentType": "delivery"
+      },
+      "manualTaskInputs": {
+        "Task_CheckStock": {
+          "stockStatus": "partial",
+          "assignedStore": "Long Chau Binh Thanh"
+        },
+        "Task_OpenAfterSalesTicket": {
+          "ticketType": "stock_exception",
+          "ticketNote": "Thieu mot SKU, CSKH lien he khach de chuyen cua hang hoac doi san pham"
+        }
+      },
+      "expectedEnd": "End_Exception"
+    },
+    {
+      "caseId": "LC-005",
+      "title": "Dang giao nhung khach tu choi nhan, mo ticket CSKH",
+      "startVariables": {
+        "orderCode": "LC-005",
+        "hasPrescription": false,
+        "isPrescriptionDrug": false,
+        "needsConsultation": false,
+        "stockStatus": "in_stock",
+        "fulfillmentType": "delivery"
+      },
+      "manualTaskInputs": {
+        "Task_CheckStock": {
+          "stockStatus": "in_stock",
+          "assignedStore": "Long Chau Thu Duc"
+        },
+        "Task_ConfirmPayment": {
+          "paymentMethod": "cod",
+          "paymentStatus": "pending"
+        },
+        "Task_PickVerifyMedicine": {
+          "barcodeMatched": true,
+          "lotExpiryOk": true,
+          "pharmacistFinalCheck": true
+        },
+        "Task_DeliverOrder": {
+          "deliveryResult": "refused",
+          "podCode": ""
+        },
+        "Task_OpenAfterSalesTicket": {
+          "ticketType": "delivery_failed",
+          "ticketNote": "Khach tu choi nhan, CSKH xac minh ly do"
+        }
+      },
+      "expectedEnd": "End_Exception"
+    }
+  ]
+}

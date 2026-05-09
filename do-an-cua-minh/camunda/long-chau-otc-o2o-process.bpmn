@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_LongChau_OTC_O2O"
+  targetNamespace="https://ec201.local/long-chau/camunda">
+  <process id="LongChau_OTC_O2O_Order_Process" name="Long Chau OTC O2O Order Process" isExecutable="true">
+    <laneSet id="LaneSet_LongChau">
+      <lane id="Lane_Channel_OMS" name="Kenh so / OMS">
+        <flowNodeRef>Start_OrderReceived</flowNodeRef>
+        <flowNodeRef>Task_CaptureOrder</flowNodeRef>
+        <flowNodeRef>Task_ClassifyOrder</flowNodeRef>
+        <flowNodeRef>Gateway_NextAfterClassification</flowNodeRef>
+        <flowNodeRef>Task_RequestSupplement</flowNodeRef>
+        <flowNodeRef>End_Cancelled</flowNodeRef>
+      </lane>
+      <lane id="Lane_Pharmacist" name="Duoc si">
+        <flowNodeRef>Task_ReviewPrescription</flowNodeRef>
+        <flowNodeRef>Gateway_PrescriptionApproved</flowNodeRef>
+        <flowNodeRef>Task_ConsultPharmacist</flowNodeRef>
+        <flowNodeRef>Gateway_ConsultResult</flowNodeRef>
+      </lane>
+      <lane id="Lane_Store" name="Nha thuoc / Kho">
+        <flowNodeRef>Task_CheckStock</flowNodeRef>
+        <flowNodeRef>Gateway_StockAvailable</flowNodeRef>
+        <flowNodeRef>Task_PickVerifyMedicine</flowNodeRef>
+        <flowNodeRef>Gateway_FulfillmentType</flowNodeRef>
+        <flowNodeRef>Task_PreparePickup</flowNodeRef>
+        <flowNodeRef>Task_CompletePickup</flowNodeRef>
+        <flowNodeRef>Gateway_PickupResult</flowNodeRef>
+      </lane>
+      <lane id="Lane_Payment" name="Cong thanh toan">
+        <flowNodeRef>Task_ConfirmPayment</flowNodeRef>
+        <flowNodeRef>Gateway_PaymentOk</flowNodeRef>
+        <flowNodeRef>Task_RetryPayment</flowNodeRef>
+      </lane>
+      <lane id="Lane_Logistics_CSKH" name="Giao van / CSKH">
+        <flowNodeRef>Task_CreateShipment</flowNodeRef>
+        <flowNodeRef>Task_DeliverOrder</flowNodeRef>
+        <flowNodeRef>Gateway_DeliveryResult</flowNodeRef>
+        <flowNodeRef>Task_SendAfterSaleMessage</flowNodeRef>
+        <flowNodeRef>Task_OpenAfterSalesTicket</flowNodeRef>
+        <flowNodeRef>End_Completed</flowNodeRef>
+        <flowNodeRef>End_Exception</flowNodeRef>
+      </lane>
+    </laneSet>
+
+    <startEvent id="Start_OrderReceived" name="Yeu cau mua OTC moi" />
+
+    <userTask id="Task_CaptureOrder" name="Tiep nhan yeu cau mua thuoc">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="orderCode" label="Ma yeu cau" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="hasPrescription" label="Khach co tai toa thuoc?" type="boolean" />
+          <camunda:formField id="isPrescriptionDrug" label="Co SKU nghi Rx?" type="boolean" />
+          <camunda:formField id="needsConsultation" label="Can duoc si tu van?" type="boolean" />
+          <camunda:formField id="stockStatus" label="Ton kho so bo" type="enum">
+            <camunda:value id="in_stock" name="Du ton" />
+            <camunda:value id="partial" name="Thieu mot phan" />
+            <camunda:value id="out_of_stock" name="Het hang" />
+          </camunda:formField>
+          <camunda:formField id="fulfillmentType" label="Hinh thuc nhan hang" type="enum">
+            <camunda:value id="delivery" name="Giao tan noi" />
+            <camunda:value id="pickup" name="Nhan tai nha thuoc" />
+          </camunda:formField>
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <businessRuleTask id="Task_ClassifyOrder" name="DMN phan loai OTC/Rx"
+      camunda:decisionRef="Decision_Classify_OTC_Order"
+      camunda:mapDecisionResult="singleResult"
+      camunda:resultVariable="classification" />
+
+    <exclusiveGateway id="Gateway_NextAfterClassification" name="Buoc tiep theo?" default="Flow_Classify_To_CheckStock" />
+
+    <userTask id="Task_RequestSupplement" name="Yeu cau bo sung / dung xu ly">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="supplementReason" label="Ly do yeu cau bo sung/dung xu ly" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <userTask id="Task_ReviewPrescription" name="Duoc si kiem tra toa">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="prescriptionApproved" label="Toa/thong tin du dieu kien tiep tuc?" type="boolean" />
+          <camunda:formField id="prescriptionNote" label="Ghi chu kiem tra toa" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <exclusiveGateway id="Gateway_PrescriptionApproved" name="Toa hop le?" default="Flow_Prescription_NotApproved" />
+
+    <userTask id="Task_ConsultPharmacist" name="Tu van duoc si">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="consultResult" label="Ket qua tu van" type="enum">
+            <camunda:value id="confirmed" name="Xac nhan san pham goc" />
+            <camunda:value id="replaced" name="Khach chap nhan san pham thay the" />
+            <camunda:value id="stop" name="Dung ban / khuyen nghi di kham" />
+          </camunda:formField>
+          <camunda:formField id="consultNote" label="Ghi chu tu van" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <exclusiveGateway id="Gateway_ConsultResult" name="Ket qua tu van?" default="Flow_Consult_To_CheckStock" />
+
+    <userTask id="Task_CheckStock" name="Kiem tra ton kho va chon diem xu ly">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="stockStatus" label="Ton kho chinh thuc" type="enum">
+            <camunda:value id="in_stock" name="Du ton" />
+            <camunda:value id="partial" name="Thieu mot phan" />
+            <camunda:value id="out_of_stock" name="Het hang" />
+          </camunda:formField>
+          <camunda:formField id="assignedStore" label="Nha thuoc/kho xu ly" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <exclusiveGateway id="Gateway_StockAvailable" name="Du ton/SLA?" default="Flow_Stock_To_Payment" />
+
+    <userTask id="Task_ConfirmPayment" name="Xac nhan thanh toan">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="paymentMethod" label="Phuong thuc thanh toan" type="enum">
+            <camunda:value id="cod" name="COD" />
+            <camunda:value id="prepaid" name="Tra truoc" />
+          </camunda:formField>
+          <camunda:formField id="paymentStatus" label="Trang thai thanh toan" type="enum">
+            <camunda:value id="paid" name="Da thanh toan" />
+            <camunda:value id="pending" name="Cho thanh toan" />
+            <camunda:value id="failed" name="That bai" />
+          </camunda:formField>
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <exclusiveGateway id="Gateway_PaymentOk" name="Thanh toan hop le?" default="Flow_Payment_To_Retry" />
+
+    <userTask id="Task_RetryPayment" name="Thu lai / doi phuong thuc thanh toan">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="paymentRetryNote" label="Ghi chu xu ly thanh toan" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <userTask id="Task_PickVerifyMedicine" name="Soan hang va kiem tra thuoc">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="barcodeMatched" label="Barcode khop pick list?" type="boolean" />
+          <camunda:formField id="lotExpiryOk" label="Lo/hang va han dung dat?" type="boolean" />
+          <camunda:formField id="pharmacistFinalCheck" label="Duoc si kiem tra cuoi dat?" type="boolean" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <exclusiveGateway id="Gateway_FulfillmentType" name="Giao hang hay pickup?" default="Flow_Fulfillment_To_Delivery" />
+
+    <serviceTask id="Task_CreateShipment" name="Tao ma van don va thong bao tracking" camunda:expression="${true}" />
+
+    <userTask id="Task_DeliverOrder" name="Giao hang tan noi">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="deliveryResult" label="Ket qua giao hang" type="enum">
+            <camunda:value id="success" name="Giao thanh cong" />
+            <camunda:value id="failed" name="Giao that bai" />
+            <camunda:value id="refused" name="Khach tu choi nhan" />
+          </camunda:formField>
+          <camunda:formField id="podCode" label="OTP/POD" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <exclusiveGateway id="Gateway_DeliveryResult" name="Giao thanh cong?" default="Flow_Delivery_To_Ticket" />
+
+    <serviceTask id="Task_PreparePickup" name="Tao ma nhan hang tai nha thuoc" camunda:expression="${true}" />
+
+    <userTask id="Task_CompletePickup" name="Hoan tat nhan tai nha thuoc">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="pickupResult" label="Ket qua nhan hang" type="enum">
+            <camunda:value id="success" name="Nhan thanh cong" />
+            <camunda:value id="expired" name="Qua han giu don" />
+          </camunda:formField>
+          <camunda:formField id="pickupOtp" label="OTP nhan hang" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <exclusiveGateway id="Gateway_PickupResult" name="Nhan thanh cong?" default="Flow_Pickup_To_Ticket" />
+
+    <serviceTask id="Task_SendAfterSaleMessage" name="Gui huong dan sau ban va moi danh gia" camunda:expression="${true}" />
+
+    <userTask id="Task_OpenAfterSalesTicket" name="Mo ticket CSKH / xu ly ngoai le">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="ticketType" label="Loai ticket" type="enum">
+            <camunda:value id="stock_exception" name="Thieu ton kho / chuyen diem xu ly" />
+            <camunda:value id="delivery_failed" name="Giao that bai" />
+            <camunda:value id="return_refund" name="Doi tra/hoan tien" />
+            <camunda:value id="product_quality" name="Chat luong san pham" />
+            <camunda:value id="after_sale_consult" name="Tu van sau ban" />
+          </camunda:formField>
+          <camunda:formField id="ticketNote" label="Ghi chu CSKH" type="string" />
+        </camunda:formData>
+      </extensionElements>
+    </userTask>
+
+    <endEvent id="End_Completed" name="Don hoan tat" />
+    <endEvent id="End_Exception" name="Dong voi ngoai le/ticket" />
+    <endEvent id="End_Cancelled" name="Dung xu ly" />
+
+    <sequenceFlow id="Flow_Start_To_Capture" sourceRef="Start_OrderReceived" targetRef="Task_CaptureOrder" />
+    <sequenceFlow id="Flow_Capture_To_Classify" sourceRef="Task_CaptureOrder" targetRef="Task_ClassifyOrder" />
+    <sequenceFlow id="Flow_Classify_To_Gateway" sourceRef="Task_ClassifyOrder" targetRef="Gateway_NextAfterClassification" />
+    <sequenceFlow id="Flow_Classify_To_RequestSupplement" sourceRef="Gateway_NextAfterClassification" targetRef="Task_RequestSupplement">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${classification.get("nextTask") == "EXCEPTION"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Classify_To_ReviewPrescription" sourceRef="Gateway_NextAfterClassification" targetRef="Task_ReviewPrescription">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${classification.get("nextTask") == "REVIEW_PRESCRIPTION"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Classify_To_Consult" sourceRef="Gateway_NextAfterClassification" targetRef="Task_ConsultPharmacist">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${classification.get("nextTask") == "CONSULT_PHARMACIST"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Classify_To_CheckStock" sourceRef="Gateway_NextAfterClassification" targetRef="Task_CheckStock" />
+    <sequenceFlow id="Flow_RequestSupplement_To_Cancelled" sourceRef="Task_RequestSupplement" targetRef="End_Cancelled" />
+    <sequenceFlow id="Flow_Review_To_PrescriptionGateway" sourceRef="Task_ReviewPrescription" targetRef="Gateway_PrescriptionApproved" />
+    <sequenceFlow id="Flow_Prescription_Approved" sourceRef="Gateway_PrescriptionApproved" targetRef="Task_ConsultPharmacist">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${prescriptionApproved == true}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Prescription_NotApproved" sourceRef="Gateway_PrescriptionApproved" targetRef="Task_RequestSupplement" />
+    <sequenceFlow id="Flow_Consult_To_ResultGateway" sourceRef="Task_ConsultPharmacist" targetRef="Gateway_ConsultResult" />
+    <sequenceFlow id="Flow_Consult_Stop" sourceRef="Gateway_ConsultResult" targetRef="End_Cancelled">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${consultResult == "stop"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Consult_To_CheckStock" sourceRef="Gateway_ConsultResult" targetRef="Task_CheckStock" />
+    <sequenceFlow id="Flow_CheckStock_To_StockGateway" sourceRef="Task_CheckStock" targetRef="Gateway_StockAvailable" />
+    <sequenceFlow id="Flow_Stock_To_Exception" sourceRef="Gateway_StockAvailable" targetRef="Task_OpenAfterSalesTicket">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${stockStatus == "partial" || stockStatus == "out_of_stock"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Stock_To_Payment" sourceRef="Gateway_StockAvailable" targetRef="Task_ConfirmPayment" />
+    <sequenceFlow id="Flow_Payment_To_Gateway" sourceRef="Task_ConfirmPayment" targetRef="Gateway_PaymentOk" />
+    <sequenceFlow id="Flow_Payment_Ok" sourceRef="Gateway_PaymentOk" targetRef="Task_PickVerifyMedicine">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${paymentMethod == "cod" || paymentStatus == "paid"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Payment_To_Retry" sourceRef="Gateway_PaymentOk" targetRef="Task_RetryPayment" />
+    <sequenceFlow id="Flow_Retry_To_Payment" sourceRef="Task_RetryPayment" targetRef="Task_ConfirmPayment" />
+    <sequenceFlow id="Flow_Pick_To_FulfillmentGateway" sourceRef="Task_PickVerifyMedicine" targetRef="Gateway_FulfillmentType" />
+    <sequenceFlow id="Flow_Fulfillment_To_Delivery" sourceRef="Gateway_FulfillmentType" targetRef="Task_CreateShipment">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${fulfillmentType == "delivery"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Fulfillment_To_Pickup" sourceRef="Gateway_FulfillmentType" targetRef="Task_PreparePickup">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${fulfillmentType == "pickup"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_CreateShipment_To_Deliver" sourceRef="Task_CreateShipment" targetRef="Task_DeliverOrder" />
+    <sequenceFlow id="Flow_Deliver_To_ResultGateway" sourceRef="Task_DeliverOrder" targetRef="Gateway_DeliveryResult" />
+    <sequenceFlow id="Flow_Delivery_Success" sourceRef="Gateway_DeliveryResult" targetRef="Task_SendAfterSaleMessage">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${deliveryResult == "success"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Delivery_To_Ticket" sourceRef="Gateway_DeliveryResult" targetRef="Task_OpenAfterSalesTicket" />
+    <sequenceFlow id="Flow_PreparePickup_To_Complete" sourceRef="Task_PreparePickup" targetRef="Task_CompletePickup" />
+    <sequenceFlow id="Flow_CompletePickup_To_Gateway" sourceRef="Task_CompletePickup" targetRef="Gateway_PickupResult" />
+    <sequenceFlow id="Flow_Pickup_Success" sourceRef="Gateway_PickupResult" targetRef="Task_SendAfterSaleMessage">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${pickupResult == "success"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Pickup_To_Ticket" sourceRef="Gateway_PickupResult" targetRef="Task_OpenAfterSalesTicket" />
+    <sequenceFlow id="Flow_AfterSale_To_Completed" sourceRef="Task_SendAfterSaleMessage" targetRef="End_Completed" />
+    <sequenceFlow id="Flow_Ticket_To_ExceptionEnd" sourceRef="Task_OpenAfterSalesTicket" targetRef="End_Exception" />
+  </process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_LongChau">
+    <bpmndi:BPMNPlane id="BPMNPlane_LongChau" bpmnElement="LongChau_OTC_O2O_Order_Process">
+      <bpmndi:BPMNShape id="Shape_Start_OrderReceived" bpmnElement="Start_OrderReceived">
+        <dc:Bounds x="160" y="180" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CaptureOrder" bpmnElement="Task_CaptureOrder">
+        <dc:Bounds x="240" y="158" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ClassifyOrder" bpmnElement="Task_ClassifyOrder">
+        <dc:Bounds x="430" y="158" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_NextAfterClassification" bpmnElement="Gateway_NextAfterClassification" isMarkerVisible="true">
+        <dc:Bounds x="620" y="173" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RequestSupplement" bpmnElement="Task_RequestSupplement">
+        <dc:Bounds x="720" y="50" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ReviewPrescription" bpmnElement="Task_ReviewPrescription">
+        <dc:Bounds x="720" y="158" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_PrescriptionApproved" bpmnElement="Gateway_PrescriptionApproved" isMarkerVisible="true">
+        <dc:Bounds x="920" y="173" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ConsultPharmacist" bpmnElement="Task_ConsultPharmacist">
+        <dc:Bounds x="1020" y="158" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_ConsultResult" bpmnElement="Gateway_ConsultResult" isMarkerVisible="true">
+        <dc:Bounds x="1220" y="173" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CheckStock" bpmnElement="Task_CheckStock">
+        <dc:Bounds x="1320" y="158" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_StockAvailable" bpmnElement="Gateway_StockAvailable" isMarkerVisible="true">
+        <dc:Bounds x="1530" y="173" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ConfirmPayment" bpmnElement="Task_ConfirmPayment">
+        <dc:Bounds x="1630" y="158" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_PaymentOk" bpmnElement="Gateway_PaymentOk" isMarkerVisible="true">
+        <dc:Bounds x="1820" y="173" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RetryPayment" bpmnElement="Task_RetryPayment">
+        <dc:Bounds x="1770" y="290" width="160" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PickVerifyMedicine" bpmnElement="Task_PickVerifyMedicine">
+        <dc:Bounds x="1920" y="158" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_FulfillmentType" bpmnElement="Gateway_FulfillmentType" isMarkerVisible="true">
+        <dc:Bounds x="2130" y="173" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CreateShipment" bpmnElement="Task_CreateShipment">
+        <dc:Bounds x="2230" y="80" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_DeliverOrder" bpmnElement="Task_DeliverOrder">
+        <dc:Bounds x="2450" y="80" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_DeliveryResult" bpmnElement="Gateway_DeliveryResult" isMarkerVisible="true">
+        <dc:Bounds x="2640" y="95" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PreparePickup" bpmnElement="Task_PreparePickup">
+        <dc:Bounds x="2230" y="245" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CompletePickup" bpmnElement="Task_CompletePickup">
+        <dc:Bounds x="2450" y="245" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_PickupResult" bpmnElement="Gateway_PickupResult" isMarkerVisible="true">
+        <dc:Bounds x="2640" y="260" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SendAfterSaleMessage" bpmnElement="Task_SendAfterSaleMessage">
+        <dc:Bounds x="2740" y="158" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_OpenAfterSalesTicket" bpmnElement="Task_OpenAfterSalesTicket">
+        <dc:Bounds x="2740" y="330" width="180" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Completed" bpmnElement="End_Completed">
+        <dc:Bounds x="2980" y="180" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Exception" bpmnElement="End_Exception">
+        <dc:Bounds x="2980" y="352" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Cancelled" bpmnElement="End_Cancelled">
+        <dc:Bounds x="930" y="72" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

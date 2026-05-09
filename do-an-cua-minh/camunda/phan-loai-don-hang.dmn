@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+  xmlns:camunda="http://camunda.org/schema/1.0/dmn"
+  id="Definitions_Classify_OTC_Order"
+  name="Phan loai don hang OTC"
+  namespace="https://ec201.local/long-chau/camunda">
+  <decision id="Decision_Classify_OTC_Order" name="Phan loai don hang OTC/Rx">
+    <decisionTable id="DecisionTable_Classify_OTC_Order" hitPolicy="FIRST">
+      <input id="Input_HasPrescription" label="Co toa?">
+        <inputExpression id="InputExpression_HasPrescription" typeRef="boolean">
+          <text>hasPrescription</text>
+        </inputExpression>
+      </input>
+      <input id="Input_IsPrescriptionDrug" label="Co SKU Rx?">
+        <inputExpression id="InputExpression_IsPrescriptionDrug" typeRef="boolean">
+          <text>isPrescriptionDrug</text>
+        </inputExpression>
+      </input>
+      <input id="Input_NeedsConsultation" label="Can tu van?">
+        <inputExpression id="InputExpression_NeedsConsultation" typeRef="boolean">
+          <text>needsConsultation</text>
+        </inputExpression>
+      </input>
+      <input id="Input_StockStatus" label="Ton kho">
+        <inputExpression id="InputExpression_StockStatus" typeRef="string">
+          <text>stockStatus</text>
+        </inputExpression>
+      </input>
+      <input id="Input_FulfillmentType" label="Hinh thuc nhan">
+        <inputExpression id="InputExpression_FulfillmentType" typeRef="string">
+          <text>fulfillmentType</text>
+        </inputExpression>
+      </input>
+      <output id="Output_NextTask" name="nextTask" label="Buoc tiep theo" typeRef="string" />
+      <output id="Output_Priority" name="priority" label="Do uu tien" typeRef="string" />
+      <output id="Output_ExceptionFlag" name="exceptionFlag" label="Co ngoai le?" typeRef="boolean" />
+      <output id="Output_Note" name="note" label="Ghi chu rule" typeRef="string" />
+
+      <rule id="Rule_OutOfStock">
+        <description>Het hang thi xu ly ngoai le truoc khi thanh toan.</description>
+        <inputEntry id="Rule_OutOfStock_Input_1"><text>-</text></inputEntry>
+        <inputEntry id="Rule_OutOfStock_Input_2"><text>-</text></inputEntry>
+        <inputEntry id="Rule_OutOfStock_Input_3"><text>-</text></inputEntry>
+        <inputEntry id="Rule_OutOfStock_Input_4"><text>"out_of_stock"</text></inputEntry>
+        <inputEntry id="Rule_OutOfStock_Input_5"><text>-</text></inputEntry>
+        <outputEntry id="Rule_OutOfStock_Output_1"><text>"EXCEPTION"</text></outputEntry>
+        <outputEntry id="Rule_OutOfStock_Output_2"><text>"high"</text></outputEntry>
+        <outputEntry id="Rule_OutOfStock_Output_3"><text>true</text></outputEntry>
+        <outputEntry id="Rule_OutOfStock_Output_4"><text>"Khong co diem xu ly du ton kho"</text></outputEntry>
+      </rule>
+      <rule id="Rule_PartialStock">
+        <description>Thieu mot phan can chuyen routing hoac lien he khach.</description>
+        <inputEntry id="Rule_PartialStock_Input_1"><text>-</text></inputEntry>
+        <inputEntry id="Rule_PartialStock_Input_2"><text>-</text></inputEntry>
+        <inputEntry id="Rule_PartialStock_Input_3"><text>-</text></inputEntry>
+        <inputEntry id="Rule_PartialStock_Input_4"><text>"partial"</text></inputEntry>
+        <inputEntry id="Rule_PartialStock_Input_5"><text>-</text></inputEntry>
+        <outputEntry id="Rule_PartialStock_Output_1"><text>"EXCEPTION"</text></outputEntry>
+        <outputEntry id="Rule_PartialStock_Output_2"><text>"high"</text></outputEntry>
+        <outputEntry id="Rule_PartialStock_Output_3"><text>true</text></outputEntry>
+        <outputEntry id="Rule_PartialStock_Output_4"><text>"Ton kho chi dap ung mot phan don"</text></outputEntry>
+      </rule>
+      <rule id="Rule_RxSku">
+        <description>SKU nghi Rx phai duoc si kiem tra.</description>
+        <inputEntry id="Rule_RxSku_Input_1"><text>-</text></inputEntry>
+        <inputEntry id="Rule_RxSku_Input_2"><text>true</text></inputEntry>
+        <inputEntry id="Rule_RxSku_Input_3"><text>-</text></inputEntry>
+        <inputEntry id="Rule_RxSku_Input_4"><text>-</text></inputEntry>
+        <inputEntry id="Rule_RxSku_Input_5"><text>-</text></inputEntry>
+        <outputEntry id="Rule_RxSku_Output_1"><text>"REVIEW_PRESCRIPTION"</text></outputEntry>
+        <outputEntry id="Rule_RxSku_Output_2"><text>"high"</text></outputEntry>
+        <outputEntry id="Rule_RxSku_Output_3"><text>false</text></outputEntry>
+        <outputEntry id="Rule_RxSku_Output_4"><text>"Co san pham can kiem tra dieu kien ban"</text></outputEntry>
+      </rule>
+      <rule id="Rule_HasPrescription">
+        <description>Co anh toa thi duoc si kiem tra truoc.</description>
+        <inputEntry id="Rule_HasPrescription_Input_1"><text>true</text></inputEntry>
+        <inputEntry id="Rule_HasPrescription_Input_2"><text>-</text></inputEntry>
+        <inputEntry id="Rule_HasPrescription_Input_3"><text>-</text></inputEntry>
+        <inputEntry id="Rule_HasPrescription_Input_4"><text>-</text></inputEntry>
+        <inputEntry id="Rule_HasPrescription_Input_5"><text>-</text></inputEntry>
+        <outputEntry id="Rule_HasPrescription_Output_1"><text>"REVIEW_PRESCRIPTION"</text></outputEntry>
+        <outputEntry id="Rule_HasPrescription_Output_2"><text>"high"</text></outputEntry>
+        <outputEntry id="Rule_HasPrescription_Output_3"><text>false</text></outputEntry>
+        <outputEntry id="Rule_HasPrescription_Output_4"><text>"Khach co tai anh toa thuoc"</text></outputEntry>
+      </rule>
+      <rule id="Rule_NeedsConsultation">
+        <description>Khach can tu van thi tao task cho duoc si.</description>
+        <inputEntry id="Rule_NeedsConsultation_Input_1"><text>-</text></inputEntry>
+        <inputEntry id="Rule_NeedsConsultation_Input_2"><text>-</text></inputEntry>
+        <inputEntry id="Rule_NeedsConsultation_Input_3"><text>true</text></inputEntry>
+        <inputEntry id="Rule_NeedsConsultation_Input_4"><text>-</text></inputEntry>
+        <inputEntry id="Rule_NeedsConsultation_Input_5"><text>-</text></inputEntry>
+        <outputEntry id="Rule_NeedsConsultation_Output_1"><text>"CONSULT_PHARMACIST"</text></outputEntry>
+        <outputEntry id="Rule_NeedsConsultation_Output_2"><text>"high"</text></outputEntry>
+        <outputEntry id="Rule_NeedsConsultation_Output_3"><text>false</text></outputEntry>
+        <outputEntry id="Rule_NeedsConsultation_Output_4"><text>"Can tu van duoc si truoc khi tiep tuc"</text></outputEntry>
+      </rule>
+      <rule id="Rule_OTCDelivery">
+        <description>Don OTC giao tan noi co du ton.</description>
+        <inputEntry id="Rule_OTCDelivery_Input_1"><text>false</text></inputEntry>
+        <inputEntry id="Rule_OTCDelivery_Input_2"><text>false</text></inputEntry>
+        <inputEntry id="Rule_OTCDelivery_Input_3"><text>false</text></inputEntry>
+        <inputEntry id="Rule_OTCDelivery_Input_4"><text>"in_stock"</text></inputEntry>
+        <inputEntry id="Rule_OTCDelivery_Input_5"><text>"delivery"</text></inputEntry>
+        <outputEntry id="Rule_OTCDelivery_Output_1"><text>"CHECK_STOCK"</text></outputEntry>
+        <outputEntry id="Rule_OTCDelivery_Output_2"><text>"normal"</text></outputEntry>
+        <outputEntry id="Rule_OTCDelivery_Output_3"><text>false</text></outputEntry>
+        <outputEntry id="Rule_OTCDelivery_Output_4"><text>"OTC thuan giao tan noi"</text></outputEntry>
+      </rule>
+      <rule id="Rule_OTCPickup">
+        <description>Don OTC nhan tai nha thuoc co du ton.</description>
+        <inputEntry id="Rule_OTCPickup_Input_1"><text>false</text></inputEntry>
+        <inputEntry id="Rule_OTCPickup_Input_2"><text>false</text></inputEntry>
+        <inputEntry id="Rule_OTCPickup_Input_3"><text>false</text></inputEntry>
+        <inputEntry id="Rule_OTCPickup_Input_4"><text>"in_stock"</text></inputEntry>
+        <inputEntry id="Rule_OTCPickup_Input_5"><text>"pickup"</text></inputEntry>
+        <outputEntry id="Rule_OTCPickup_Output_1"><text>"CHECK_STOCK"</text></outputEntry>
+        <outputEntry id="Rule_OTCPickup_Output_2"><text>"normal"</text></outputEntry>
+        <outputEntry id="Rule_OTCPickup_Output_3"><text>false</text></outputEntry>
+        <outputEntry id="Rule_OTCPickup_Output_4"><text>"OTC thuan nhan tai nha thuoc"</text></outputEntry>
+      </rule>
+      <rule id="Rule_Fallback">
+        <description>Thong tin mo ho thi cho duoc si xem.</description>
+        <inputEntry id="Rule_Fallback_Input_1"><text>-</text></inputEntry>
+        <inputEntry id="Rule_Fallback_Input_2"><text>-</text></inputEntry>
+        <inputEntry id="Rule_Fallback_Input_3"><text>-</text></inputEntry>
+        <inputEntry id="Rule_Fallback_Input_4"><text>-</text></inputEntry>
+        <inputEntry id="Rule_Fallback_Input_5"><text>-</text></inputEntry>
+        <outputEntry id="Rule_Fallback_Output_1"><text>"CONSULT_PHARMACIST"</text></outputEntry>
+        <outputEntry id="Rule_Fallback_Output_2"><text>"normal"</text></outputEntry>
+        <outputEntry id="Rule_Fallback_Output_3"><text>false</text></outputEntry>
+        <outputEntry id="Rule_Fallback_Output_4"><text>"Thong tin chua ro, can duoc si xac nhan"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

@@ -1,157 +1,168 @@
-# Ke hoach demo WFMS/BPMS
+# Ke hoach demo WFMS/BPMS bang Camunda
 
-Muc tieu demo: chung minh quy trinh ban thuoc OTC da kenh co the duoc quan ly bang workflow co trang thai, nguoi phu trach, rule tu dong va xu ly ngoai le.
+Muc tieu demo: chung minh quy trinh ban thuoc OTC da kenh, giao hang O2O va xu ly sau ban co the duoc mo phong tren BPMS bang BPMN, DMN, task form, process variables va nhanh ngoai le.
 
-## 1. So sanh cong cu
+Quyet dinh cap nhat: **Camunda la demo chinh bat buoc**. Trello/Base chi dung lam minh hoa phu neu can giai thich workflow board, khong thay the phan Camunda.
+
+## 1. Cong cu va vai tro trong bai
 
 | Cong cu | Diem manh | Diem yeu | Vai tro trong bai |
 |---|---|---|---|
-| Trello | Lap board nhanh, de chup hinh, label/list/card truc quan, co Butler automation | Khong phai BPMS chuan BPMN/DMN | Demo chinh |
-| Base.vn Workflow | Giao dien doanh nghiep, co stage/custom field/report | Phu thuoc tai khoan va quyen truy cap | Du phong neu co account |
-| Camunda | Dung BPMN/DMN, dung tinh than BPMS | Setup ton thoi gian, rui ro ky thuat cao hon | Demo nang cao/de xuat ky thuat |
+| Camunda | Ho tro BPMN/DMN, process instance, task form, process variables, audit trail | Can setup va can file model dung chuan | Demo chinh |
+| Trello | De chup board trang thai, de thuyet minh handoff cho nguoi khong quen BPMS | Khong phai BPMS chuan BPMN/DMN, khong co token flow/decision table | Minh hoa phu neu can |
+| Base.vn Workflow | Gan voi workflow doanh nghiep, co stage/custom field | Phu thuoc tai khoan va quyen truy cap | Du phong neu co account |
 
-Khuyen nghi: dung Trello lam demo chinh de chac chan co san pham trinh bay; dung Camunda lam phan nang cao neu con thoi gian.
+Thong diep chinh khi thuyet trinh: Trello chi cho thay board trang thai; Camunda cho thay business process co the thuc thi/mo phong bang BPMN va rule tu dong bang DMN.
 
-## 2. Trello board
+## 2. Artifact Camunda da tao
 
-Ten board: `Xu ly don thuoc O2O - FPT Long Chau`
+Thu muc: `do-an-cua-minh/camunda/`
 
-### 2.1. Cac cot trang thai
+| File | Vai tro |
+|---|---|
+| `long-chau-otc-o2o-process.bpmn` | BPMN executable process mo phong luong Order-to-Delivery for OTC O2O |
+| `phan-loai-don-hang.dmn` | DMN decision table phan loai don OTC/Rx/ngoai le |
+| `demo-data.json` | Du lieu mau cho cac case chay thu |
+| `README.md` | Huong dan import/deploy/chup hinh minh chung |
 
-1. `Moi tiep nhan`
-2. `Cho kiem tra toa`
-3. `Cho tu van duoc si`
-4. `Cho xac nhan ton kho`
-5. `Cho thanh toan`
-6. `Dang soan hang`
-7. `Dang giao / Cho nhan tai nha thuoc`
-8. `Hoan tat`
-9. `Ngoai le / Khieu nai`
+## 3. BPMN chinh
 
-### 2.2. Labels
+Ten process: `LongChau_OTC_O2O_Order_Process`
 
-- `Co toa`
-- `Khong toa`
-- `Can tu van`
-- `Thuoc ke don`
-- `Thieu ton kho`
-- `Giao O2O`
-- `Nhan tai nha thuoc`
-- `Uu tien`
+Lane noi bo:
 
-### 2.3. Custom fields nen co
+- `Kenh so / OMS`.
+- `Duoc si`.
+- `Nha thuoc / Kho`.
+- `Cong thanh toan`.
+- `Giao van / CSKH`.
 
-- `Prescription`: Yes/No.
-- `Order type`: OTC/Rx/Mixed.
-- `Fulfillment`: Delivery/Pickup.
-- `Stock status`: In stock/Partial/Out of stock.
-- `Payment`: COD/Paid/Failed.
-- `Assigned store`: ten nha thuoc xu ly.
-- `Customer phone`: so dien thoai.
+Task chinh:
 
-### 2.4. Checklist trong card
+1. `Tiep nhan yeu cau mua thuoc`.
+2. `DMN phan loai OTC/Rx`.
+3. `Duoc si kiem tra toa`.
+4. `Tu van duoc si`.
+5. `Kiem tra ton kho va chon diem xu ly`.
+6. `Xac nhan thanh toan`.
+7. `Soan hang va kiem tra thuoc`.
+8. `Tao ma van don va thong bao tracking`.
+9. `Giao hang tan noi` hoac `Hoan tat nhan tai nha thuoc`.
+10. `Gui huong dan sau ban va moi danh gia`.
+11. `Mo ticket CSKH / xu ly ngoai le`.
 
-Checklist `Kiem tra don`:
+Gateway chinh:
 
-- Kiem tra thong tin khach hang.
-- Kiem tra loai thuoc.
-- Kiem tra toa neu co.
-- Kiem tra ton kho.
-- Xac nhan thanh toan.
-- Soan hang va kiem tra han dung.
-- Ban giao giao hang/nhan tai nha thuoc.
+- `Buoc tiep theo?` sau DMN phan loai.
+- `Toa hop le?`.
+- `Ket qua tu van?`.
+- `Du ton/SLA?`.
+- `Thanh toan hop le?`.
+- `Giao hang hay pickup?`.
+- `Giao thanh cong?`.
+- `Nhan thanh cong?`.
 
-Checklist `Xu ly ngoai le`:
+## 4. DMN chinh
 
-- Ghi nhan ly do ngoai le.
-- Lien he khach hang.
-- De xuat thay the/chuyen cua hang.
-- Cap nhat ket qua xu ly.
-- Dong ticket.
-
-## 3. Trello automation rules
-
-1. Khi card moi co `Prescription = Yes`, gan label `Co toa` va chuyen sang `Cho kiem tra toa`.
-2. Khi gan label `Khong toa` va khong co `Can tu van`, chuyen sang `Cho xac nhan ton kho`.
-3. Khi gan label `Can tu van`, chuyen sang `Cho tu van duoc si` va assign duoc si.
-4. Khi `Stock status = Out of stock`, gan label `Thieu ton kho`, chuyen sang `Ngoai le / Khieu nai`, tao checklist `Xu ly ngoai le`.
-5. Khi `Payment = Paid`, chuyen card sang `Dang soan hang`.
-6. Khi card vao `Dang giao / Cho nhan tai nha thuoc`, set due date trong ngay.
-7. Neu card qua due date o buoc giao, them comment `Giao that bai lan 1`, chuyen sang `Ngoai le / Khieu nai`, assign CSKH.
-8. Tao card button `Hoan tat don`: set payment/delivery done, chuyen sang `Hoan tat`, dong checklist.
-
-## 4. Du lieu mau de demo
-
-| Ma don | Tinh huong | Labels | Luong xu ly |
-|---|---|---|---|
-| LC-001 | Mua Paracetamol, khong toa, du ton, giao O2O | `Khong toa`, `Giao O2O` | Moi tiep nhan -> Ton kho -> Thanh toan -> Soan hang -> Giao -> Hoan tat |
-| LC-002 | Don co toa ro, can duoc si xac nhan, nhan tai nha thuoc | `Co toa`, `Thuoc ke don`, `Nhan tai nha thuoc` | Moi tiep nhan -> Kiem tra toa -> Tu van -> Ton kho -> Thanh toan -> Soan hang -> Cho nhan -> Hoan tat |
-| LC-003 | Co toa nhung anh mo, thieu thong tin | `Co toa`, `Can tu van` | Moi tiep nhan -> Kiem tra toa -> Ngoai le, yeu cau bo sung |
-| LC-004 | Vitamin OTC nhung cua hang gan nhat het hang | `Khong toa`, `Thieu ton kho`, `Giao O2O` | Moi tiep nhan -> Ton kho -> Ngoai le -> Chuyen cua hang -> Thanh toan -> Tiep tuc |
-| LC-005 | Don dang giao nhung khach khong nghe may | `Giao O2O` | Dang giao -> Ngoai le/Khieu nai -> CSKH goi lai -> Giao lai hoac huy |
-
-## 5. Anh nen chup dua vao slide
-
-1. Toan canh board co 9 cot.
-2. Chi tiet card `LC-002`, hien label, custom field va checklist.
-3. Mot rule automation: `Co toa -> Cho kiem tra toa`.
-4. Case ngoai le `LC-004` hoac `LC-005`.
-5. Neu lam Camunda: anh BPMN tong the va DMN decision table.
-
-## 6. Phuong an Camunda nang cao
-
-BPMN chinh: `Order-to-Delivery for OTC O2O`
-
-Lanes:
-
-- Khach hang.
-- App/Web.
-- Duoc si.
-- Cua hang/Kho.
-- Cong thanh toan.
-- Giao van.
-- CSKH.
-
-Workflow states:
-
-1. Receive order.
-2. Review prescription.
-3. Consult pharmacist.
-4. Check stock and route store.
-5. Confirm payment.
-6. Pick and verify medicine.
-7. Deliver/Pickup.
-8. Close case or open complaint.
-
-DMN: `Phan loai don hang`
+Ten decision: `Decision_Classify_OTC_Order`
 
 Input:
 
-- `hasPrescription`
-- `isPrescriptionDrug`
-- `needsConsultation`
-- `stockStatus`
-- `fulfillmentType`
+- `hasPrescription`: khach co tai toa hay khong.
+- `isPrescriptionDrug`: gio hang co SKU nghi Rx hay khong.
+- `needsConsultation`: co dau hieu can duoc si tu van hay khong.
+- `stockStatus`: `in_stock`, `partial`, `out_of_stock`.
+- `fulfillmentType`: `delivery` hoac `pickup`.
 
 Output:
 
-- `nextTask`
-- `priority`
-- `exceptionFlag`
+- `nextTask`: `CHECK_STOCK`, `REVIEW_PRESCRIPTION`, `CONSULT_PHARMACIST`, `EXCEPTION`.
+- `priority`: `normal` hoac `high`.
+- `exceptionFlag`: true/false.
+- `note`: ly do rule duoc ap dung.
 
 Rules mau:
 
-| hasPrescription | isPrescriptionDrug | needsConsultation | stockStatus | fulfillmentType | nextTask | priority | exceptionFlag |
-|---|---|---|---|---|---|---|---|
-| no | no | no | in_stock | delivery | Check stock / Payment | normal | false |
-| yes | yes | any | in_stock | pickup | Review prescription | high | false |
-| any | any | yes | in_stock | any | Consult pharmacist | high | false |
-| any | any | any | out_of_stock | any | Exception handling | high | true |
-| no | no | no | in_stock | pickup | Pickup ready | normal | false |
+| Dieu kien | nextTask | priority | exceptionFlag | Y nghia |
+|---|---|---|---|---|
+| `stockStatus = out_of_stock` | `EXCEPTION` | `high` | true | Khong co diem xu ly du ton |
+| `stockStatus = partial` | `EXCEPTION` | `high` | true | Thieu mot phan hang |
+| `isPrescriptionDrug = true` | `REVIEW_PRESCRIPTION` | `high` | false | Co SKU can duoc si kiem tra |
+| `hasPrescription = true` | `REVIEW_PRESCRIPTION` | `high` | false | Khach co toa |
+| `needsConsultation = true` | `CONSULT_PHARMACIST` | `high` | false | Khach can tu van |
+| OTC thuan, du ton | `CHECK_STOCK` | `normal` | false | Di tiep sang ton kho/thanh toan |
 
-## 7. Thong diep khi thuyet trinh demo
+## 5. Form trong Camunda
 
-Demo chinh bang Trello cho thay workflow van hanh thuc te: trang thai, actor, handoff va ngoai le.
+Generated task forms nam truc tiep trong BPMN:
 
-Demo nang cao bang Camunda cho thay kha nang chuan hoa BPMN/DMN: tach luong quy trinh khoi bang quyet dinh nghiep vu.
+| Task | Form fields |
+|---|---|
+| `Task_CaptureOrder` | `orderCode`, `hasPrescription`, `isPrescriptionDrug`, `needsConsultation`, `stockStatus`, `fulfillmentType` |
+| `Task_ReviewPrescription` | `prescriptionApproved`, `prescriptionNote` |
+| `Task_ConsultPharmacist` | `consultResult`, `consultNote` |
+| `Task_CheckStock` | `stockStatus`, `assignedStore` |
+| `Task_ConfirmPayment` | `paymentMethod`, `paymentStatus` |
+| `Task_PickVerifyMedicine` | `barcodeMatched`, `lotExpiryOk`, `pharmacistFinalCheck` |
+| `Task_DeliverOrder` | `deliveryResult`, `podCode` |
+| `Task_CompletePickup` | `pickupResult`, `pickupOtp` |
+| `Task_OpenAfterSalesTicket` | `ticketType`, `ticketNote` |
 
+## 6. Demo data
+
+| Ma case | Tinh huong | Duong chay ky vong |
+|---|---|---|
+| `LC-001` | OTC thuan, giao tan noi, COD, giao thanh cong | Tiep nhan -> DMN -> Ton kho -> Thanh toan -> Soan hang -> Giao -> Hoan tat |
+| `LC-002` | Co toa/Rx, duoc si duyet, pickup tai nha thuoc | Tiep nhan -> DMN -> Kiem tra toa -> Tu van -> Ton kho -> Thanh toan -> Soan hang -> Pickup -> Hoan tat |
+| `LC-003` | Co toa nhung anh mo/thieu thong tin | Tiep nhan -> DMN -> Kiem tra toa -> Yeu cau bo sung -> Dung xu ly |
+| `LC-004` | OTC thuan nhung nha thuoc gan nhat thieu ton | Tiep nhan -> DMN -> Ton kho -> Mo ticket dieu phoi/chuyen cua hang |
+| `LC-005` | Dang giao nhung khach tu choi nhan | Tiep nhan -> DMN -> Giao hang -> Mo ticket CSKH |
+
+Khi thuyet trinh, chay toi thieu 3 case:
+
+1. `LC-001` de chung minh happy path.
+2. `LC-004` de chung minh ngoai le ton kho/routing.
+3. `LC-005` de chung minh ngoai le giao hang va sau ban.
+
+## 7. Anh can chup dua vao slide/report
+
+1. BPMN tong the trong Camunda Modeler.
+2. DMN decision table `Decision_Classify_OTC_Order`.
+3. Form task `Tiep nhan yeu cau mua thuoc`.
+4. Form task `Duoc si kiem tra toa` hoac `Kiem tra ton kho`.
+5. Process instance `LC-001` ket thuc thanh cong.
+6. Process instance `LC-004` hoac `LC-005` ket thuc o nhanh ngoai le.
+7. Task list hoac history de thay audit trail.
+
+## 8. Cach trinh bay ngan gon trong slide
+
+Slide 1: Tai sao dung Camunda.
+
+- Camunda la BPMS chuan BPMN/DMN.
+- Phu hop voi yeu cau co pool/lane, gateway, data object va automation.
+- Trello chi la board trang thai, khong du de chung minh BPMS.
+
+Slide 2: BPMN end-to-end.
+
+- Chi ra 5 lane.
+- Highlight DMN task, ton kho, thanh toan, giao hang, ticket sau ban.
+
+Slide 3: DMN phan loai don.
+
+- Input: toa, Rx, can tu van, ton kho, hinh thuc nhan.
+- Output: nextTask, priority, exceptionFlag.
+
+Slide 4: Demo cases.
+
+- `LC-001`: happy path.
+- `LC-004`: thieu ton.
+- `LC-005`: giao that bai/ticket sau ban.
+
+## 9. Rủi ro neu chi dung Trello
+
+- Khong chung minh duoc BPMS/BPMN/DMN.
+- Khong co token flow, process variables, business rule task hay decision table.
+- Khong the hien ro audit trail va user task history.
+- Cac automation point trong Chuong 7 se bi nhin nhu rule board don gian, khong phai mo phong quy trinh co the thuc thi.
+
+Ket luan: de nop bai an toan, Camunda phai la demo chinh; Trello/Base chi nen la phan bo sung neu can hinh anh truc quan.
