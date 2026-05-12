@@ -7,11 +7,18 @@ import textwrap
 import zipfile
 from pathlib import Path
 
+from pptx_template_layout import patch_pptx_layout
+
 
 PROJECT_DIR = Path(__file__).resolve().parent
 OUT_DIR = PROJECT_DIR / "deliverables"
 BUILD_DIR = PROJECT_DIR / ".build"
 REFERENCE_DOCX = PROJECT_DIR.parent / "tham-khao-cua-ban" / "Nhóm_7_Đồ_án_giữa_kỳ.docx"
+REFERENCE_PPTX = (
+    PROJECT_DIR.parent
+    / "tham-khao-cua-ban"
+    / "Bản sao của Techcombank Thiết kế Quy Trình Nghiệp Vụ Doanh nghiệp Nhóm 7.pptx"
+)
 
 GROUP_NAME = "Nhóm 11"
 CLASS_NAME = "EC201.Q22"
@@ -23,7 +30,6 @@ TOPIC_TITLE = (
     "Phân tích và thiết kế quy trình nghiệp vụ bán thuốc OTC đa kênh, "
     "giao hàng O2O và xử lý dịch vụ sau bán tại FPT Long Châu"
 )
-
 
 REPORT_FILES = [
     "08-ban-thao-report-chuong-1-2.md",
@@ -536,6 +542,7 @@ def main() -> None:
         ["--from=markdown+raw_attribute", f"--reference-doc={REFERENCE_DOCX}"],
     )
     run_pandoc(slides_md, slides_pptx, ["--slide-level=2"])
+    patch_pptx_layout(slides_pptx, REFERENCE_PPTX)
 
     print(f"Built {report_md.relative_to(PROJECT_DIR)}")
     print(f"Built {report_docx.relative_to(PROJECT_DIR)}")
