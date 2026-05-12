@@ -17,7 +17,11 @@ OUTPUT_DOCX = PROJECT_DIR / "deliverables" / "EC201-FPT-Long-Chau-report-FINAL.d
 
 NS = {
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+    "pic": "http://schemas.openxmlformats.org/drawingml/2006/picture",
+    "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
     "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+    "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
+    "wp14": "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing",
     "wps": "http://schemas.microsoft.com/office/word/2010/wordprocessingShape",
 }
 W = NS["w"]
@@ -381,6 +385,63 @@ def make_instruction_run(instruction: str) -> ET.Element:
     return run
 
 
+def make_cover_background_run() -> ET.Element:
+    return ET.fromstring(
+        f"""
+        <w:r xmlns:w="{W}"
+             xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+             xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing"
+             xmlns:a="{A}"
+             xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"
+             xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+          <w:drawing>
+            <wp:anchor distT="0" distB="0" distL="0" distR="0"
+                       simplePos="0" relativeHeight="251658240"
+                       behindDoc="1" locked="0" layoutInCell="1"
+                       hidden="0" allowOverlap="1"
+                       wp14:anchorId="31B1C46A" wp14:editId="0BC8F3A6">
+              <wp:simplePos x="0" y="0"/>
+              <wp:positionH relativeFrom="margin">
+                <wp:posOffset>-180974</wp:posOffset>
+              </wp:positionH>
+              <wp:positionV relativeFrom="margin">
+                <wp:posOffset>-614679</wp:posOffset>
+              </wp:positionV>
+              <wp:extent cx="6249035" cy="9205595"/>
+              <wp:effectExtent l="0" t="0" r="0" b="0"/>
+              <wp:wrapNone/>
+              <wp:docPr id="28" name="cover-background.png"/>
+              <wp:cNvGraphicFramePr/>
+              <a:graphic>
+                <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                  <pic:pic>
+                    <pic:nvPicPr>
+                      <pic:cNvPr id="28" name="cover-background.png"/>
+                      <pic:cNvPicPr preferRelativeResize="0"/>
+                    </pic:nvPicPr>
+                    <pic:blipFill>
+                      <a:blip r:embed="rId8"/>
+                      <a:srcRect/>
+                      <a:stretch><a:fillRect/></a:stretch>
+                    </pic:blipFill>
+                    <pic:spPr>
+                      <a:xfrm>
+                        <a:off x="0" y="0"/>
+                        <a:ext cx="6249035" cy="9205595"/>
+                      </a:xfrm>
+                      <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                      <a:ln/>
+                    </pic:spPr>
+                  </pic:pic>
+                </a:graphicData>
+              </a:graphic>
+            </wp:anchor>
+          </w:drawing>
+        </w:r>
+        """
+    )
+
+
 def make_toc_entry(title: str, page_number: str) -> ET.Element:
     paragraph = ET.Element(f"{{{W}}}p")
     paragraph_properties = ET.SubElement(paragraph, f"{{{W}}}pPr")
@@ -687,6 +748,16 @@ def remove_standalone_page_breaks(body: ET.Element) -> None:
             body.remove(child)
 
 
+def insert_cover_background(body: ET.Element) -> None:
+    if body.find(".//wp:docPr[@name='cover-background.png']", NS) is not None:
+        return
+    first_paragraph = body.find("w:p", NS)
+    if first_paragraph is None:
+        return
+    insert_at = 1 if first_paragraph.find("w:pPr", NS) is not None else 0
+    first_paragraph.insert(insert_at, make_cover_background_run())
+
+
 def read_document_xml(path: Path) -> ET.Element:
     with zipfile.ZipFile(path) as package:
         return ET.fromstring(package.read("word/document.xml"))
@@ -722,6 +793,7 @@ def build_document_xml() -> bytes:
     remove_standalone_page_breaks(body)
     apply_clean_report_layout(body)
     patch_section_properties(body)
+    insert_cover_background(body)
 
     document_xml = ET.tostring(content_root, encoding="utf-8", xml_declaration=True)
     validate_document_text(document_xml)
