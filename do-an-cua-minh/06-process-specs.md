@@ -97,7 +97,7 @@ Gateway chinh:
 Automation point:
 
 - Goi y kich ban tu van.
-- Template chat/call.
+- Mẫu hội thoại chat/call.
 - Nhac disclaimer.
 - Luu transcript vao CRM.
 

@@ -205,7 +205,7 @@ Nếu không tiếp tục bán, đầu ra là kết quả dừng bán, yêu cầ
 #### Automation point
 
 - Gợi ý kịch bản tư vấn theo nhóm sản phẩm và trạng thái phân loại.
-- Template chat/call giúp dược sĩ hỏi đủ thông tin tối thiểu.
+- Mẫu hội thoại chat/call giúp dược sĩ hỏi đủ thông tin tối thiểu.
 - Nhắc disclaimer về giới hạn tư vấn.
 - Gợi ý sản phẩm thay thế dựa trên nhóm sản phẩm và tồn kho sơ bộ.
 - Lưu transcript vào CRM tự động.

@@ -97,6 +97,7 @@ TOPIC_TITLE = (
     "Phân tích và thiết kế quy trình nghiệp vụ bán thuốc OTC đa kênh, "
     "giao hàng O2O và xử lý dịch vụ sau bán tại FPT Long Châu"
 )
+REPORT_TYPE = "BÁO CÁO GIỮA KỲ"
 
 
 EXACT_REPLACEMENTS = {
@@ -153,6 +154,7 @@ FORBIDDEN_TEXT = {
     "Techcombank",
     "MẪU BÁO CÁO",
     "Nakot",
+    "Template chat/call",
 }
 
 REQUIRED_TEXT = {
@@ -362,6 +364,23 @@ def make_run(text: str, *, add_tab: bool = False) -> ET.Element:
     return run
 
 
+def make_field_char(field_type: str) -> ET.Element:
+    run = ET.Element(f"{{{W}}}r")
+    field_char = ET.SubElement(run, f"{{{W}}}fldChar")
+    field_char.set(f"{{{W}}}fldCharType", field_type)
+    if field_type == "begin":
+        field_char.set(f"{{{W}}}dirty", "true")
+    return run
+
+
+def make_instruction_run(instruction: str) -> ET.Element:
+    run = ET.Element(f"{{{W}}}r")
+    instruction_text = ET.SubElement(run, f"{{{W}}}instrText")
+    instruction_text.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    instruction_text.text = instruction
+    return run
+
+
 def make_toc_entry(title: str, page_number: str) -> ET.Element:
     paragraph = ET.Element(f"{{{W}}}p")
     paragraph_properties = ET.SubElement(paragraph, f"{{{W}}}pPr")
@@ -383,7 +402,289 @@ def make_toc_entry(title: str, page_number: str) -> ET.Element:
 
 
 def make_toc_entries() -> list[ET.Element]:
-    return [make_toc_entry(title, page_number) for title, page_number in TOC_ENTRIES]
+    entries = [make_toc_entry(title, page_number) for title, page_number in TOC_ENTRIES]
+    if not entries:
+        return entries
+    entries[0].insert(0, make_field_char("begin"))
+    entries[0].insert(1, make_instruction_run('TOC \\o "1-3" \\h \\z \\u'))
+    entries[0].insert(2, make_field_char("separate"))
+    entries[-1].append(make_field_char("end"))
+    return entries
+
+
+def ensure_child(parent: ET.Element, tag: str, first: bool = False) -> ET.Element:
+    child = parent.find(tag, NS)
+    if child is None:
+        child = ET.Element(f"{{{W}}}{tag.split(':', 1)[1]}")
+        if first:
+            parent.insert(0, child)
+        else:
+            parent.append(child)
+    return child
+
+
+def ensure_paragraph_properties(paragraph: ET.Element) -> ET.Element:
+    properties = paragraph.find("w:pPr", NS)
+    if properties is None:
+        properties = ET.Element(f"{{{W}}}pPr")
+        paragraph.insert(0, properties)
+    return properties
+
+
+def set_child_attr(parent: ET.Element, child_name: str, **attributes: str) -> ET.Element:
+    child = ensure_child(parent, f"w:{child_name}")
+    for key, value in attributes.items():
+        child.set(f"{{{W}}}{key}", value)
+    return child
+
+
+def remove_child(parent: ET.Element, child_name: str) -> None:
+    child = parent.find(f"w:{child_name}", NS)
+    if child is not None:
+        parent.remove(child)
+
+
+def set_paragraph_alignment(paragraph: ET.Element, value: str) -> None:
+    set_child_attr(ensure_paragraph_properties(paragraph), "jc", val=value)
+
+
+def set_paragraph_spacing(
+    paragraph: ET.Element,
+    *,
+    before: str = "0",
+    after: str = "0",
+    line: str = "360",
+    line_rule: str = "auto",
+) -> None:
+    set_child_attr(
+        ensure_paragraph_properties(paragraph),
+        "spacing",
+        before=before,
+        after=after,
+        line=line,
+        lineRule=line_rule,
+    )
+
+
+def set_paragraph_indent(paragraph: ET.Element, **attributes: str) -> None:
+    properties = ensure_paragraph_properties(paragraph)
+    if attributes:
+        set_child_attr(properties, "ind", **attributes)
+    else:
+        remove_child(properties, "ind")
+
+
+def set_page_break_before(paragraph: ET.Element) -> None:
+    ensure_child(ensure_paragraph_properties(paragraph), "w:pageBreakBefore", first=True)
+
+
+def set_keep_next(paragraph: ET.Element) -> None:
+    ensure_child(ensure_paragraph_properties(paragraph), "w:keepNext", first=True)
+
+
+def set_run_format(paragraph: ET.Element, *, size: str = "26", bold: bool | None = None) -> None:
+    for run in paragraph.findall("w:r", NS):
+        run_properties = run.find("w:rPr", NS)
+        if run_properties is None:
+            run_properties = ET.Element(f"{{{W}}}rPr")
+            run.insert(0, run_properties)
+        run_style = run_properties.find("w:rStyle", NS)
+        if run_style is not None and run_style.get(f"{{{W}}}val") in RUN_STYLES_TO_REMOVE:
+            run_properties.remove(run_style)
+        fonts = run_properties.find("w:rFonts", NS)
+        if fonts is None:
+            fonts = ET.Element(f"{{{W}}}rFonts")
+            run_properties.insert(0, fonts)
+        for key in ("ascii", "eastAsia", "hAnsi", "cs"):
+            fonts.set(f"{{{W}}}{key}", "Times New Roman")
+
+        set_child_attr(run_properties, "sz", val=size)
+        set_child_attr(run_properties, "szCs", val=size)
+
+        if bold is True:
+            ensure_child(run_properties, "w:b", first=True)
+            ensure_child(run_properties, "w:bCs", first=True)
+        elif bold is False:
+            remove_child(run_properties, "b")
+            remove_child(run_properties, "bCs")
+
+
+def style_id(paragraph: ET.Element) -> str:
+    paragraph_style = paragraph.find("w:pPr/w:pStyle", NS)
+    if paragraph_style is None:
+        return ""
+    return paragraph_style.get(f"{{{W}}}val", "")
+
+
+def normalize_heading_text(paragraph: ET.Element) -> None:
+    text = text_of(paragraph).strip()
+    if not text:
+        return
+    replacements = {
+        "Lời cảm ơn": "LỜI CẢM ƠN",
+        "Nhận xét của giảng viên": "NHẬN XÉT CỦA GIẢNG VIÊN",
+        "Chương 9: Kết Luận, Hạn Chế Và Hướng Phát Triển": "CHƯƠNG 9: KẾT LUẬN, HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN",
+        "Tài liệu tham khảo": "TÀI LIỆU THAM KHẢO",
+    }
+    normalized = replacements.get(text)
+    if normalized is None and (text.startswith("CHƯƠNG") or text.startswith("DANH MỤC")):
+        normalized = text.upper()
+    if normalized is not None:
+        set_paragraph_text(paragraph, normalized)
+
+
+def clean_table_formatting(table: ET.Element) -> None:
+    table_properties = table.find("w:tblPr", NS)
+    if table_properties is None:
+        table_properties = ET.Element(f"{{{W}}}tblPr")
+        table.insert(0, table_properties)
+
+    table_style = table_properties.find("w:tblStyle", NS)
+    if table_style is not None:
+        replacement_style = TABLE_STYLE_REPLACEMENTS.get(table_style.get(f"{{{W}}}val"))
+        if replacement_style is not None:
+            table_style.set(f"{{{W}}}val", replacement_style)
+
+    table_width = table_properties.find("w:tblW", NS)
+    if table_width is None:
+        table_width = ET.Element(f"{{{W}}}tblW")
+        table_properties.insert(0, table_width)
+    table_width.set(f"{{{W}}}type", "pct")
+    table_width.set(f"{{{W}}}w", "5000")
+
+    layout = table_properties.find("w:tblLayout", NS)
+    if layout is None:
+        layout = ET.SubElement(table_properties, f"{{{W}}}tblLayout")
+    layout.set(f"{{{W}}}type", "autofit")
+
+    for paragraph in table.findall(".//w:p", NS):
+        paragraph_properties = ensure_paragraph_properties(paragraph)
+        numbering = paragraph_properties.find("w:numPr", NS)
+        if numbering is not None:
+            paragraph_properties.remove(numbering)
+        paragraph_style = paragraph_properties.find("w:pStyle", NS)
+        if paragraph_style is not None:
+            paragraph_style.set(f"{{{W}}}val", "BT")
+        set_paragraph_alignment(paragraph, "left")
+        set_paragraph_spacing(paragraph, before="0", after="0", line="276")
+        set_paragraph_indent(paragraph)
+        set_run_format(paragraph, size="24")
+
+
+def apply_clean_report_layout(body: ET.Element) -> None:
+    before_first_heading = True
+    for child in list(body):
+        if child.tag == f"{{{W}}}tbl":
+            clean_table_formatting(child)
+            continue
+        if child.tag != f"{{{W}}}p":
+            continue
+
+        text = child_text(child)
+        current_style = style_id(child)
+        if current_style == "Heading1":
+            before_first_heading = False
+            normalize_heading_text(child)
+            set_page_break_before(child)
+            set_keep_next(child)
+            set_paragraph_alignment(child, "center")
+            set_paragraph_spacing(child, before="0", after="160", line="276")
+            set_paragraph_indent(child)
+            set_run_format(child, size="28", bold=True)
+            continue
+
+        if current_style == "Heading2":
+            set_keep_next(child)
+            set_paragraph_alignment(child, "left")
+            set_paragraph_spacing(child, before="160", after="80", line="276")
+            set_paragraph_indent(child)
+            set_run_format(child, size="26", bold=True)
+            continue
+
+        if current_style == "Heading3":
+            set_keep_next(child)
+            set_paragraph_alignment(child, "left")
+            set_paragraph_spacing(child, before="120", after="60", line="276")
+            set_paragraph_indent(child)
+            set_run_format(child, size="26", bold=True)
+            continue
+
+        paragraph_properties = ensure_paragraph_properties(child)
+        if before_first_heading:
+            set_paragraph_alignment(child, "center")
+            set_paragraph_spacing(child, before="0", after="120", line="276")
+            set_paragraph_indent(child)
+            set_run_format(child, size="26", bold=text.isupper() or text in {REPORT_TYPE, "ĐỀ TÀI", "Doanh nghiệp"})
+            continue
+
+        if paragraph_properties.find("w:numPr", NS) is not None:
+            set_paragraph_alignment(child, "both")
+            set_paragraph_spacing(child, before="0", after="40", line="276")
+            set_run_format(child, size="26")
+            continue
+
+        if text in {"Nhóm sinh viên thực hiện", "Nhóm 11 - lớp EC201.Q22"}:
+            set_paragraph_alignment(child, "right")
+            set_paragraph_spacing(child, before="0", after="80", line="276")
+            set_paragraph_indent(child)
+            set_run_format(child, size="26")
+            continue
+
+        set_paragraph_alignment(child, "both")
+        set_paragraph_spacing(child, before="0", after="80", line="360")
+        set_paragraph_indent(child, firstLine="567")
+        set_run_format(child, size="26")
+
+
+def patch_section_properties(body: ET.Element) -> None:
+    section = body.find("w:sectPr", NS)
+    if section is None:
+        section = ET.SubElement(body, f"{{{W}}}sectPr")
+    page_size = section.find("w:pgSz", NS)
+    if page_size is None:
+        page_size = ET.SubElement(section, f"{{{W}}}pgSz")
+    page_size.set(f"{{{W}}}w", "11906")
+    page_size.set(f"{{{W}}}h", "16838")
+
+    margin = section.find("w:pgMar", NS)
+    if margin is None:
+        margin = ET.SubElement(section, f"{{{W}}}pgMar")
+    margin.set(f"{{{W}}}top", "1418")
+    margin.set(f"{{{W}}}right", "1134")
+    margin.set(f"{{{W}}}bottom", "1418")
+    margin.set(f"{{{W}}}left", "1800")
+    margin.set(f"{{{W}}}header", "709")
+    margin.set(f"{{{W}}}footer", "709")
+    margin.set(f"{{{W}}}gutter", "0")
+
+    if section.find("w:footerReference[@w:type='first']", NS) is not None:
+        ensure_child(section, "w:titlePg")
+
+
+def is_standalone_page_break(child: ET.Element) -> bool:
+    if child.tag != f"{{{W}}}p":
+        return False
+    if text_of(child).strip():
+        return False
+    breaks = child.findall(".//w:br", NS)
+    return any(break_node.get(f"{{{W}}}type") == "page" for break_node in breaks)
+
+
+def replace_manual_toc(body: ET.Element) -> None:
+    children = list(body)
+    toc_index = find_heading_child_index(body, "MỤC LỤC")
+    next_index = find_heading_child_index(body, "DANH MỤC TỪ VIẾT TẮT")
+    for child in children[toc_index + 1 : next_index]:
+        body.remove(child)
+    insert_at = list(body).index(children[toc_index]) + 1
+    for offset, entry in enumerate(make_toc_entries()):
+        body.insert(insert_at + offset, entry)
+
+
+def remove_standalone_page_breaks(body: ET.Element) -> None:
+    for child in list(body):
+        if is_standalone_page_break(child):
+            body.remove(child)
 
 
 def read_document_xml(path: Path) -> ET.Element:
@@ -411,48 +712,40 @@ def restore_root_namespace_declarations(document_xml: bytes) -> bytes:
 
 
 def build_document_xml() -> bytes:
-    template_root = read_document_xml(TEMPLATE_DOCX)
     content_root = read_document_xml(CONTENT_DOCX)
-
-    template_body = template_root.find("w:body", NS)
-    content_body = content_root.find("w:body", NS)
-    if template_body is None or content_body is None:
+    body = content_root.find("w:body", NS)
+    if body is None:
         raise RuntimeError("Missing document body")
 
-    template_children = list(template_body)
-    content_children = list(content_body)
+    normalize_content_styles(list(body))
+    replace_manual_toc(body)
+    remove_standalone_page_breaks(body)
+    apply_clean_report_layout(body)
+    patch_section_properties(body)
 
-    template_toc_index = find_child_index(template_body, "MỤC LỤC")
-    content_after_toc_index = find_heading_child_index(content_body, "DANH MỤC TỪ VIẾT TẮT")
-
-    front_children = [copy.deepcopy(child) for child in template_children[:template_toc_index]]
-    patch_frontmatter_text(front_children)
-
-    content_tail = [
-        copy.deepcopy(template_children[template_toc_index]),
-        *make_toc_entries(),
-        make_page_break(),
-        *[
-            copy.deepcopy(child)
-            for child in content_children[content_after_toc_index:]
-            if child.tag != f"{{{W}}}sectPr"
-        ],
-    ]
-    normalize_content_styles(content_tail)
-    final_section = copy.deepcopy(template_children[-1])
-    if final_section.tag != f"{{{W}}}sectPr":
-        raise RuntimeError("Template final child is not sectPr")
-
-    for child in list(template_body):
-        template_body.remove(child)
-    for child in front_children + content_tail + [final_section]:
-        template_body.append(child)
-
-    document_xml = ET.tostring(template_root, encoding="utf-8", xml_declaration=True)
-    document_xml = restore_root_namespace_declarations(document_xml)
+    document_xml = ET.tostring(content_root, encoding="utf-8", xml_declaration=True)
     validate_document_text(document_xml)
     return document_xml
 
+
+def write_docx(document_xml: bytes) -> None:
+    OUTPUT_DOCX.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(CONTENT_DOCX) as source, zipfile.ZipFile(
+        OUTPUT_DOCX, "w", compression=zipfile.ZIP_DEFLATED
+    ) as target:
+        for item in source.infolist():
+            if item.filename == "word/document.xml":
+                data = document_xml
+            elif item.filename == "docProps/core.xml":
+                data = patch_core_properties(source.read(item.filename))
+            elif item.filename == "word/settings.xml":
+                data = patch_settings(source.read(item.filename))
+            elif item.filename in {"word/footer1.xml", "word/footer2.xml"}:
+                data = patch_xml_text(source.read(item.filename))
+            else:
+                data = source.read(item.filename)
+            validate_output_part(item.filename, data)
+            target.writestr(item, data)
 
 def validate_document_text(document_xml: bytes) -> None:
     text = document_xml.decode("utf-8")
@@ -494,6 +787,16 @@ def patch_xml_text(xml: bytes) -> bytes:
     for old, new in XML_TEXT_REPLACEMENTS.items():
         text = text.replace(old, new)
     return text.encode("utf-8")
+
+
+def patch_settings(settings_xml: bytes) -> bytes:
+    root = ET.fromstring(settings_xml)
+    update_fields = root.find("w:updateFields", NS)
+    if update_fields is None:
+        update_fields = ET.Element(f"{{{W}}}updateFields")
+        root.insert(0, update_fields)
+    update_fields.set(f"{{{W}}}val", "true")
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
 def validate_output_part(name: str, data: bytes) -> None:
@@ -540,26 +843,6 @@ def validate_package_integrity() -> None:
     table_numbering = document_root.findall(".//w:tbl//w:numPr", NS)
     if table_numbering:
         raise RuntimeError("Numbered-list formatting remains inside table cells")
-
-
-def write_docx(document_xml: bytes) -> None:
-    OUTPUT_DOCX.parent.mkdir(exist_ok=True)
-    with zipfile.ZipFile(TEMPLATE_DOCX) as source, zipfile.ZipFile(CONTENT_DOCX) as content, zipfile.ZipFile(
-        OUTPUT_DOCX, "w", compression=zipfile.ZIP_DEFLATED
-    ) as target:
-        for item in source.infolist():
-            if item.filename == "word/document.xml":
-                data = document_xml
-            elif item.filename == "docProps/core.xml":
-                data = patch_core_properties(source.read(item.filename))
-            elif item.filename == "word/numbering.xml":
-                data = content.read(item.filename)
-            elif item.filename in {"word/footer1.xml", "word/footer2.xml"}:
-                data = patch_xml_text(source.read(item.filename))
-            else:
-                data = source.read(item.filename)
-            validate_output_part(item.filename, data)
-            target.writestr(item, data)
 
 
 def main() -> None:
