@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  id="Definitions_LongChau_OTC_Lab1"
+  targetNamespace="https://ec201.local/lab1/long-chau-otc">
+  <process id="LongChau_OTC_Lab1_Process" name="Xử lý đơn thuốc OTC đa kênh" isExecutable="true" camunda:historyTimeToLive="30">
+    <startEvent id="Start_OrderCreated" name="Yêu cầu mua OTC đã được tạo" />
+
+    <userTask id="Task_OrderIntake" name="Tiếp nhận đơn OTC"
+      camunda:formRef="order-intake"
+      camunda:formRefBinding="deployment" />
+
+    <serviceTask id="Task_AiOrderTriage" name="Sàng lọc đơn OTC"
+      camunda:type="external"
+      camunda:topic="ai-order-triage" />
+
+    <exclusiveGateway id="Gateway_NeedConsultation" name="Có cần tư vấn bởi dược sĩ không?" default="Flow_NeedConsultation_No" />
+
+    <userTask id="Task_PharmacistReview" name="Tư vấn và xác nhận đơn OTC"
+      camunda:formRef="pharmacist-review"
+      camunda:formRefBinding="deployment" />
+
+    <exclusiveGateway id="Gateway_PharmacistApproved" name="Đơn OTC được chấp thuận?" default="Flow_Pharmacist_Rejected" />
+
+    <serviceTask id="Task_CheckStock" name="Kiểm tra tồn kho"
+      camunda:type="external"
+      camunda:topic="check-stock" />
+
+    <exclusiveGateway id="Gateway_StockDecision" name="Có cần điều phối tồn kho từ hub không?" default="Flow_Stock_DirectReservation" />
+
+    <intermediateCatchEvent id="Timer_WaitForRestock" name="Đã chờ điều phối tồn kho đủ 2 phút">
+      <timerEventDefinition id="TimerDefinition_WaitForRestock">
+        <timeDuration xsi:type="tFormalExpression">PT2M</timeDuration>
+      </timerEventDefinition>
+    </intermediateCatchEvent>
+
+    <serviceTask id="Task_ReserveStock" name="Giữ hàng và khóa tồn kho"
+      camunda:type="external"
+      camunda:topic="reserve-stock" />
+
+    <manualTask id="Task_PickPack" name="Soạn hàng và đóng gói đơn OTC" />
+
+    <serviceTask id="Task_PlanFulfillment" name="Lập kế hoạch giao nhận"
+      camunda:type="external"
+      camunda:topic="plan-fulfillment" />
+
+    <serviceTask id="Task_CreateDelivery" name="Tạo lệnh giao nhận"
+      camunda:type="external"
+      camunda:topic="create-delivery" />
+
+    <serviceTask id="Task_SendOrderNotification" name="Soạn email xác nhận đơn OTC"
+      camunda:type="external"
+      camunda:topic="send-notification" />
+
+    <userTask id="Task_DeliveryConfirmation" name="Xác nhận kết quả giao nhận"
+      camunda:formRef="delivery-confirmation"
+      camunda:formRefBinding="deployment" />
+
+    <exclusiveGateway id="Gateway_DeliverySuccess" name="Giao nhận thành công?" default="Flow_Delivery_Failed" />
+
+    <serviceTask id="Task_OpenAfterSales" name="Tạo yêu cầu chăm sóc sau bán"
+      camunda:type="external"
+      camunda:topic="after-sales" />
+
+    <serviceTask id="Task_SendExceptionNotification" name="Soạn email chăm sóc sau bán"
+      camunda:type="external"
+      camunda:topic="send-notification" />
+
+    <endEvent id="End_Completed" name="Đơn OTC đã hoàn tất" />
+    <endEvent id="End_Cancelled" name="Đơn OTC đã dừng xử lý" />
+    <endEvent id="End_Exception" name="Yêu cầu chăm sóc sau bán đã được tạo" />
+
+    <sequenceFlow id="Flow_Start_To_OrderIntake" sourceRef="Start_OrderCreated" targetRef="Task_OrderIntake" />
+    <sequenceFlow id="Flow_OrderIntake_To_AiTriage" sourceRef="Task_OrderIntake" targetRef="Task_AiOrderTriage" />
+    <sequenceFlow id="Flow_AiTriage_To_NeedConsultation" sourceRef="Task_AiOrderTriage" targetRef="Gateway_NeedConsultation" />
+    <sequenceFlow id="Flow_NeedConsultation_Yes" name="Có" sourceRef="Gateway_NeedConsultation" targetRef="Task_PharmacistReview">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${needConsultation == true || aiSuggestedConsultation == true}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_NeedConsultation_No" name="Không" sourceRef="Gateway_NeedConsultation" targetRef="Task_CheckStock" />
+    <sequenceFlow id="Flow_PharmacistReview_To_Approved" sourceRef="Task_PharmacistReview" targetRef="Gateway_PharmacistApproved" />
+    <sequenceFlow id="Flow_Pharmacist_Approved" name="Có" sourceRef="Gateway_PharmacistApproved" targetRef="Task_CheckStock">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${pharmacistApproved == true}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Pharmacist_Rejected" name="Không" sourceRef="Gateway_PharmacistApproved" targetRef="End_Cancelled" />
+    <sequenceFlow id="Flow_CheckStock_To_StockGateway" sourceRef="Task_CheckStock" targetRef="Gateway_StockDecision" />
+    <sequenceFlow id="Flow_Stock_DirectReservation" name="Không" sourceRef="Gateway_StockDecision" targetRef="Task_ReserveStock" />
+    <sequenceFlow id="Flow_Stock_SourceFromHub" name="Có" sourceRef="Gateway_StockDecision" targetRef="Timer_WaitForRestock">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${stockDecision == "source_from_hub"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Timer_To_ReserveStock" sourceRef="Timer_WaitForRestock" targetRef="Task_ReserveStock" />
+    <sequenceFlow id="Flow_ReserveStock_To_PickPack" sourceRef="Task_ReserveStock" targetRef="Task_PickPack" />
+    <sequenceFlow id="Flow_PickPack_To_PlanFulfillment" sourceRef="Task_PickPack" targetRef="Task_PlanFulfillment" />
+    <sequenceFlow id="Flow_PlanFulfillment_To_CreateDelivery" sourceRef="Task_PlanFulfillment" targetRef="Task_CreateDelivery" />
+    <sequenceFlow id="Flow_CreateDelivery_To_SendOrderNotification" sourceRef="Task_CreateDelivery" targetRef="Task_SendOrderNotification" />
+    <sequenceFlow id="Flow_SendOrderNotification_To_DeliveryConfirmation" sourceRef="Task_SendOrderNotification" targetRef="Task_DeliveryConfirmation" />
+    <sequenceFlow id="Flow_Confirmation_To_DeliveryGateway" sourceRef="Task_DeliveryConfirmation" targetRef="Gateway_DeliverySuccess" />
+    <sequenceFlow id="Flow_Delivery_Success" name="Có" sourceRef="Gateway_DeliverySuccess" targetRef="End_Completed">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${deliveryResult == "SUCCESS"}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="Flow_Delivery_Failed" name="Không" sourceRef="Gateway_DeliverySuccess" targetRef="Task_OpenAfterSales" />
+    <sequenceFlow id="Flow_AfterSales_To_SendExceptionNotification" sourceRef="Task_OpenAfterSales" targetRef="Task_SendExceptionNotification" />
+    <sequenceFlow id="Flow_SendExceptionNotification_To_ExceptionEnd" sourceRef="Task_SendExceptionNotification" targetRef="End_Exception" />
+  </process>
+
+  <collaboration id="Collaboration_LongChau_OTC_Lab1">
+    <participant id="Participant_LongChau_OTC" name="Xử lý đơn thuốc OTC đa kênh" processRef="LongChau_OTC_Lab1_Process" />
+  </collaboration>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_LongChau_OTC_Lab1">
+    <bpmndi:BPMNPlane id="BPMNPlane_LongChau_OTC_Lab1" bpmnElement="Collaboration_LongChau_OTC_Lab1">
+      <bpmndi:BPMNShape id="Shape_Participant_LongChau_OTC" bpmnElement="Participant_LongChau_OTC" isHorizontal="true">
+        <dc:Bounds x="110" y="30" width="3105" height="340" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_OrderCreated" bpmnElement="Start_OrderCreated">
+        <dc:Bounds x="160" y="167" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_OrderIntake" bpmnElement="Task_OrderIntake">
+        <dc:Bounds x="240" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_AiOrderTriage" bpmnElement="Task_AiOrderTriage">
+        <dc:Bounds x="240" y="270" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_NeedConsultation" bpmnElement="Gateway_NeedConsultation" isMarkerVisible="true">
+        <dc:Bounds x="460" y="160" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PharmacistReview" bpmnElement="Task_PharmacistReview">
+        <dc:Bounds x="560" y="50" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_PharmacistApproved" bpmnElement="Gateway_PharmacistApproved" isMarkerVisible="true">
+        <dc:Bounds x="780" y="65" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Cancelled" bpmnElement="End_Cancelled">
+        <dc:Bounds x="900" y="72" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CheckStock" bpmnElement="Task_CheckStock">
+        <dc:Bounds x="930" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_StockDecision" bpmnElement="Gateway_StockDecision" isMarkerVisible="true">
+        <dc:Bounds x="1150" y="160" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Timer_WaitForRestock" bpmnElement="Timer_WaitForRestock">
+        <dc:Bounds x="1230" y="290" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ReserveStock" bpmnElement="Task_ReserveStock">
+        <dc:Bounds x="1300" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PickPack" bpmnElement="Task_PickPack">
+        <dc:Bounds x="1520" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PlanFulfillment" bpmnElement="Task_PlanFulfillment">
+        <dc:Bounds x="1740" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CreateDelivery" bpmnElement="Task_CreateDelivery">
+        <dc:Bounds x="1960" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SendOrderNotification" bpmnElement="Task_SendOrderNotification">
+        <dc:Bounds x="2180" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_DeliveryConfirmation" bpmnElement="Task_DeliveryConfirmation">
+        <dc:Bounds x="2400" y="145" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_DeliverySuccess" bpmnElement="Gateway_DeliverySuccess" isMarkerVisible="true">
+        <dc:Bounds x="2620" y="160" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Completed" bpmnElement="End_Completed">
+        <dc:Bounds x="2775" y="167" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_OpenAfterSales" bpmnElement="Task_OpenAfterSales">
+        <dc:Bounds x="2700" y="270" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_SendExceptionNotification" bpmnElement="Task_SendExceptionNotification">
+        <dc:Bounds x="2920" y="270" width="170" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Exception" bpmnElement="End_Exception">
+        <dc:Bounds x="3145" y="292" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_Start_To_OrderIntake_di" bpmnElement="Flow_Start_To_OrderIntake">
+        <di:waypoint x="196" y="185" />
+        <di:waypoint x="240" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OrderIntake_To_AiTriage_di" bpmnElement="Flow_OrderIntake_To_AiTriage">
+        <di:waypoint x="325" y="225" />
+        <di:waypoint x="325" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AiTriage_To_NeedConsultation_di" bpmnElement="Flow_AiTriage_To_NeedConsultation">
+        <di:waypoint x="410" y="310" />
+        <di:waypoint x="435" y="310" />
+        <di:waypoint x="435" y="185" />
+        <di:waypoint x="460" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NeedConsultation_Yes_di" bpmnElement="Flow_NeedConsultation_Yes">
+        <di:waypoint x="485" y="160" />
+        <di:waypoint x="485" y="90" />
+        <di:waypoint x="560" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NeedConsultation_No_di" bpmnElement="Flow_NeedConsultation_No">
+        <di:waypoint x="510" y="185" />
+        <di:waypoint x="930" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PharmacistReview_To_Approved_di" bpmnElement="Flow_PharmacistReview_To_Approved">
+        <di:waypoint x="730" y="90" />
+        <di:waypoint x="780" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Pharmacist_Approved_di" bpmnElement="Flow_Pharmacist_Approved">
+        <di:waypoint x="805" y="115" />
+        <di:waypoint x="805" y="185" />
+        <di:waypoint x="930" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Pharmacist_Rejected_di" bpmnElement="Flow_Pharmacist_Rejected">
+        <di:waypoint x="830" y="90" />
+        <di:waypoint x="900" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CheckStock_To_StockGateway_di" bpmnElement="Flow_CheckStock_To_StockGateway">
+        <di:waypoint x="1100" y="185" />
+        <di:waypoint x="1150" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Stock_DirectReservation_di" bpmnElement="Flow_Stock_DirectReservation">
+        <di:waypoint x="1200" y="185" />
+        <di:waypoint x="1300" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Stock_SourceFromHub_di" bpmnElement="Flow_Stock_SourceFromHub">
+        <di:waypoint x="1175" y="210" />
+        <di:waypoint x="1175" y="308" />
+        <di:waypoint x="1230" y="308" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Timer_To_ReserveStock_di" bpmnElement="Flow_Timer_To_ReserveStock">
+        <di:waypoint x="1266" y="308" />
+        <di:waypoint x="1280" y="308" />
+        <di:waypoint x="1280" y="185" />
+        <di:waypoint x="1300" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReserveStock_To_PickPack_di" bpmnElement="Flow_ReserveStock_To_PickPack">
+        <di:waypoint x="1470" y="185" />
+        <di:waypoint x="1520" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PickPack_To_PlanFulfillment_di" bpmnElement="Flow_PickPack_To_PlanFulfillment">
+        <di:waypoint x="1690" y="185" />
+        <di:waypoint x="1740" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PlanFulfillment_To_CreateDelivery_di" bpmnElement="Flow_PlanFulfillment_To_CreateDelivery">
+        <di:waypoint x="1910" y="185" />
+        <di:waypoint x="1960" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CreateDelivery_To_SendOrderNotification_di" bpmnElement="Flow_CreateDelivery_To_SendOrderNotification">
+        <di:waypoint x="2130" y="185" />
+        <di:waypoint x="2180" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SendOrderNotification_To_DeliveryConfirmation_di" bpmnElement="Flow_SendOrderNotification_To_DeliveryConfirmation">
+        <di:waypoint x="2350" y="185" />
+        <di:waypoint x="2400" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Confirmation_To_DeliveryGateway_di" bpmnElement="Flow_Confirmation_To_DeliveryGateway">
+        <di:waypoint x="2570" y="185" />
+        <di:waypoint x="2620" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Delivery_Success_di" bpmnElement="Flow_Delivery_Success">
+        <di:waypoint x="2670" y="185" />
+        <di:waypoint x="2775" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Delivery_Failed_di" bpmnElement="Flow_Delivery_Failed">
+        <di:waypoint x="2645" y="210" />
+        <di:waypoint x="2645" y="310" />
+        <di:waypoint x="2700" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AfterSales_To_SendExceptionNotification_di" bpmnElement="Flow_AfterSales_To_SendExceptionNotification">
+        <di:waypoint x="2870" y="310" />
+        <di:waypoint x="2920" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SendExceptionNotification_To_ExceptionEnd_di" bpmnElement="Flow_SendExceptionNotification_To_ExceptionEnd">
+        <di:waypoint x="3090" y="310" />
+        <di:waypoint x="3145" y="310" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

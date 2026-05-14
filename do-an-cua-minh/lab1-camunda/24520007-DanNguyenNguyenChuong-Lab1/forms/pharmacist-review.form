@@ -1,0 +1,48 @@
+{
+  "components": [
+    {
+      "label": "Dược sĩ đồng ý tiếp tục đơn",
+      "type": "checkbox",
+      "id": "Field_PharmacistApproved",
+      "key": "pharmacistApproved"
+    },
+    {
+      "label": "Kết quả tư vấn",
+      "type": "select",
+      "id": "Field_ConsultResult",
+      "key": "consultResult",
+      "values": [
+        {
+          "label": "Sản phẩm phù hợp",
+          "value": "APPROVED"
+        },
+        {
+          "label": "Cần đổi sản phẩm",
+          "value": "REPLACE"
+        },
+        {
+          "label": "Dừng xử lý",
+          "value": "REJECTED"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Ghi chú dược sĩ",
+      "type": "textarea",
+      "id": "Field_PharmacistNote",
+      "key": "pharmacistNote"
+    }
+  ],
+  "type": "default",
+  "id": "pharmacist-review",
+  "executionPlatform": "Camunda Platform",
+  "executionPlatformVersion": "7.21.0",
+  "schemaVersion": 10,
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.0.0"
+  }
+}

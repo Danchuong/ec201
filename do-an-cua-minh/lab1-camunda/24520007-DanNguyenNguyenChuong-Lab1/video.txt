@@ -5,7 +5,7 @@ Link file trong GitHub:
 https://github.com/Danchuong/ec201/blob/main/do-an-cua-minh/lab1-camunda/24520007-DanNguyenNguyenChuong-Lab1/report/lab1-camunda-demo.mp4
 
 Nội dung video:
-- Camunda BPM 7 đang chạy trên home server
+- Camunda BPM 7 va worker dang chay tren home server
 - Start process instance
 - Hoàn tất User Task
 - AI Agent sàng lọc đơn OTC và điều phối nhánh dược sĩ tư vấn

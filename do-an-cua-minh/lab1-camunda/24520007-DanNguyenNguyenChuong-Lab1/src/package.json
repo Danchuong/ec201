@@ -1,0 +1,26 @@
+{
+  "name": "24520007-lab1-camunda-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js external task workers for Camunda Platform 7 Lab 1.",
+  "main": "workers/check-stock-worker.js",
+  "scripts": {
+    "start:ai-order-triage": "node workers/ai-order-triage-worker.js",
+    "start:check-stock": "node workers/check-stock-worker.js",
+    "start:reserve-stock": "node workers/reserve-stock-worker.js",
+    "start:plan-fulfillment": "node workers/plan-fulfillment-worker.js",
+    "start:create-delivery": "node workers/create-delivery-worker.js",
+    "start:send-notification": "node workers/send-notification-worker.js",
+    "start:after-sales": "node workers/after-sales-worker.js",
+    "workers": "node workers/start-all.js",
+    "start:all": "node workers/start-all.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "camunda-external-task-client-js": "^3.1.0",
+    "nodemailer": "^8.0.7"
+  }
+}

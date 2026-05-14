@@ -1,0 +1,132 @@
+{
+  "components": [
+    {
+      "label": "Mã đơn hàng",
+      "type": "textfield",
+      "id": "Field_OrderId",
+      "key": "orderId",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Tên khách hàng",
+      "type": "textfield",
+      "id": "Field_CustomerName",
+      "key": "customerName",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Số điện thoại",
+      "type": "textfield",
+      "id": "Field_Phone",
+      "key": "phone",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Email khách hàng",
+      "type": "textfield",
+      "id": "Field_CustomerEmail",
+      "key": "customerEmail",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Cần dược sĩ tư vấn",
+      "type": "checkbox",
+      "id": "Field_NeedConsultation",
+      "key": "needConsultation"
+    },
+    {
+      "label": "Hình thức nhận hàng",
+      "type": "select",
+      "id": "Field_FulfillmentType",
+      "key": "fulfillmentType",
+      "values": [
+        {
+          "label": "Giao tận nơi",
+          "value": "DELIVERY"
+        },
+        {
+          "label": "Nhận tại nhà thuốc",
+          "value": "PICKUP"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Mức ưu tiên đơn OTC",
+      "type": "select",
+      "id": "Field_OrderPriority",
+      "key": "orderPriority",
+      "values": [
+        {
+          "label": "Tiêu chuẩn",
+          "value": "STANDARD"
+        },
+        {
+          "label": "Ưu tiên gấp",
+          "value": "URGENT"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Tình huống tồn kho mô phỏng",
+      "type": "select",
+      "id": "Field_RequestedStockStatus",
+      "key": "requestedStockStatus",
+      "values": [
+        {
+          "label": "Đủ hàng tại cửa hàng",
+          "value": "IN_STOCK"
+        },
+        {
+          "label": "Còn một phần",
+          "value": "PARTIAL"
+        },
+        {
+          "label": "Có sản phẩm thay thế",
+          "value": "ALTERNATIVE_AVAILABLE"
+        },
+        {
+          "label": "Hết hàng, cần điều phối hub",
+          "value": "OUT_OF_STOCK"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Triệu chứng / mô tả để AI sàng lọc",
+      "type": "textarea",
+      "id": "Field_OrderSymptoms",
+      "key": "orderSymptoms"
+    },
+    {
+      "label": "Ghi chú sản phẩm OTC",
+      "type": "textarea",
+      "id": "Field_OrderNote",
+      "key": "orderNote"
+    }
+  ],
+  "type": "default",
+  "id": "order-intake",
+  "executionPlatform": "Camunda Platform",
+  "executionPlatformVersion": "7.21.0",
+  "schemaVersion": 10,
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.0.0"
+  }
+}

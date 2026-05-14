@@ -1,0 +1,48 @@
+{
+  "components": [
+    {
+      "label": "Kết quả giao/nhận hàng",
+      "type": "select",
+      "id": "Field_DeliveryResult",
+      "key": "deliveryResult",
+      "values": [
+        {
+          "label": "Thành công",
+          "value": "SUCCESS"
+        },
+        {
+          "label": "Thất bại",
+          "value": "FAILED"
+        },
+        {
+          "label": "Khách từ chối nhận",
+          "value": "REFUSED"
+        }
+      ],
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Mã OTP/POD",
+      "type": "textfield",
+      "id": "Field_PodCode",
+      "key": "podCode"
+    },
+    {
+      "label": "Ghi chú giao hàng",
+      "type": "textarea",
+      "id": "Field_DeliveryNote",
+      "key": "deliveryNote"
+    }
+  ],
+  "type": "default",
+  "id": "delivery-confirmation",
+  "executionPlatform": "Camunda Platform",
+  "executionPlatformVersion": "7.21.0",
+  "schemaVersion": 10,
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.0.0"
+  }
+}
